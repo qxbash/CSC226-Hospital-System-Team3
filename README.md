@@ -1,3 +1,2 @@
-# CSC226-F26-QuinX
-This is the student facing repo for CSC226
-Welcome to the semester!
+# CSC226-Hospital-System-Team3
+
