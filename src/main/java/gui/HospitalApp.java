@@ -288,7 +288,7 @@ public class HospitalApp extends Application {
 
     private void loadCsv() {
         try {
-            var lines = Files.readAllLines(Path.of("src/main/java/patient_intake/patients.csv"));
+            var lines = Files.readAllLines(Path.of("data/patients.csv"));
             int added = 0;
             for (String line : lines.subList(1, lines.size())) {
                 String[] c = line.split(",");

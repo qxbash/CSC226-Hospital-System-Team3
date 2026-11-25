@@ -16,7 +16,10 @@ public class PatientRegistry {
 }
 
     public void addPatient(Patient patient) {
-         if (size == patientRegistry.length) {
+        if (patient == null) throw new IllegalArgumentException("Patient must not be null.");
+        if (getPatientByID(patient.getPatientID()) != null) throw new IllegalArgumentException("Patient ID " + patient.getPatientID() + " already exists.");
+
+        if (size == patientRegistry.length) {
         Patient[] newRegistry = new Patient[patientRegistry.length * 2];
         
         // ← Copy all current patients into new, larger array

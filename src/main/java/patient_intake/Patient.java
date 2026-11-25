@@ -83,9 +83,8 @@ public class Patient extends Person {
     public void setAge(int age) {
         // COMPLETED: Update the age.
         // COMPLETED OPTIONAL (+5%): Reject ages outside the range 0 through 120.
-        if (age >= 0 && age <= 120) {
-        this.age = age;   // Only assign valid age
-    }
+        if (age < 0 || age > 120) throw new IllegalArgumentException("Age must be between 0 and 120: " + age);
+        this.age = age;
     }
 
     public void setChiefComplaint(String chiefComplaint) {
