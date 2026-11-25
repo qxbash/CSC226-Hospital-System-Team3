@@ -6,7 +6,7 @@ import java.util.Scanner;
 
 public class Main {
    public static void main(String[] args) {
-      String filePath = "src/main/java/patient_intake/patients.csv";
+      String filePath = "data/patients.csv";
       PatientRegistry patients = new PatientRegistry();
 
       try (Scanner fileReader = new Scanner(new File(filePath))) {
