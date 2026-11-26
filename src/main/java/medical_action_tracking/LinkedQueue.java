@@ -1,7 +1,5 @@
 package medical_action_tracking;
 
-import java.util.ArrayList;
-
 public class LinkedQueue<T> {
     private class Node {
         private T data;
@@ -25,8 +23,9 @@ public class LinkedQueue<T> {
 
     public void enqueue(T item) {
         //  COMPLETED: Add a node at the rear. Update both references when the queue is empty.
-        if (item == null) throw new IllegalArgumentException("Cannot enqueue nothing!");
-
+        if (item == null) {
+            throw new IllegalArgumentException("Cannot enqueue nothing!");
+        }
         Node newNode = new Node(item); // new node
 
         if (isEmpty()) {     
@@ -53,6 +52,8 @@ public class LinkedQueue<T> {
             rear = null;
         }
         return item;
+
+
     }
 
     public T peekFront() {
@@ -91,15 +92,5 @@ public class LinkedQueue<T> {
         if (current.next != null) {
             result.append(", ");}
         appendNodesRecursively(current.next, result);
-    }
-    // Returns everyone in the queue, front to back, without removing anyone.
-    public ArrayList<T> toList() {
-        ArrayList<T> list = new ArrayList<>();
-        Node current = front;
-        while (current != null) {
-            list.add(current.data);
-            current = current.next;
-        }
-        return list;
     }
 }
