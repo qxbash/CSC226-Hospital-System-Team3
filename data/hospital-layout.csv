@@ -1,0 +1,16 @@
+from,to,weight
+Entrance,Registration,3
+Entrance,WaitingRoom,6
+Registration,WaitingRoom,2
+Registration,Pharmacy,7
+WaitingRoom,Triage,2
+Triage,EmergencyBay,3
+Triage,Lab,4
+Triage,Radiology,6
+Lab,Radiology,3
+Lab,Pharmacy,4
+Radiology,Ward,5
+Pharmacy,Cafeteria,3
+Cafeteria,Ward,6
+EmergencyBay,Ward,9
+Storage,MaintenanceRoom,2

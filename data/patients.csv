@@ -1,0 +1,13 @@
+patientID,name,age,chiefComplaint,triageLevel,currentStage,assignedRoom,arrivalHour,insuranceID
+P001,Marcus Bell,45,Chest Pain,1,Waiting,ER-101,8,INS-10001
+P002,Jessica Ramos,32,Headache,3,Waiting,ER-102,8,INS-10002
+P003,David Kim,67,Abdominal Pain,2,Waiting,ER-103,9,INS-10003
+P004,Ashley Turner,28,Shortness of Breath,1,Waiting,ER-104,9,INS-10004
+P005,Tyler Brooks,8,Sprained Wrist,4,Waiting,PED-201,9,INS-10005
+P006,Maria Lopez,55,Allergic Reaction,2,Waiting,ER-105,10,INS-10006
+P007,Kevin Patel,41,Nausea and Vomiting,3,Waiting,ER-106,10,INS-10007
+P008,Linda Carter,72,Dizziness,2,Waiting,ER-107,11,INS-10008
+P009,Jordan Hayes,19,Back Pain,4,Waiting,WR-001,11,INS-10009
+P010,Emily Nguyen,35,Cut on Hand,3,Waiting,ER-108,12,INS-10010
+P011,Robert Diaz,60,Fever,3,Waiting,ER-109,12,INS-10011
+P012,Megan Foster,24,Ankle Injury,4,Waiting,WR-002,13,INS-10012
