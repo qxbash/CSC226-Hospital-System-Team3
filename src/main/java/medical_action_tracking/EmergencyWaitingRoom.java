@@ -1,6 +1,7 @@
 package medical_action_tracking;
-// testing the git push
+
 import patient_intake.Patient;
+import java.util.ArrayList;
 
 public class EmergencyWaitingRoom {
     private LinkedQueue<Patient> level1;
@@ -71,4 +72,16 @@ public class EmergencyWaitingRoom {
         // COMPLETED: Return the total number of patients across all four lanes.
         return level1.size() + level2.size() + level3.size() + level4.size();
     }
+
+    // Everyone waiting: Level 1 lane first, then 2, 3, 4.
+    // Inside each lane they are already oldest first.
+    public ArrayList<Patient> getWaitingInOrder() {
+        ArrayList<Patient> result = new ArrayList<>();
+        result.addAll(level1.toList());
+        result.addAll(level2.toList());
+        result.addAll(level3.toList());
+        result.addAll(level4.toList());
+        return result;
+    }
+
 }
