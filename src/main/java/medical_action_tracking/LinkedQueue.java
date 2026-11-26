@@ -73,7 +73,14 @@ public class LinkedQueue<T> {
         // COMPLETED: Return the number of queued items.
         return size;
     }
-
+    
+    
+    public java.util.List<T> toList() {
+        // Walks the linked nodes then copies each patient into a list
+        java.util.List<T> items = new java.util.ArrayList<>();
+        for (Node n = front; n != null; n = n.next) items.add(n.data);
+        return items;
+}
     @Override
     public String toString() {
         // COMPLETED: Recursively build a string from front to rear without changing the queue.

@@ -61,7 +61,15 @@ public class EmergencyWaitingRoom {
         }
         return null;
     }
-
+    // calls todo list based on the different lanes and combines into one list
+    public java.util.List<Patient> getQueueOrder() {
+        java.util.List<Patient> order = new java.util.ArrayList<>();
+        order.addAll(level1.toList());
+        order.addAll(level2.toList());
+        order.addAll(level3.toList());
+        order.addAll(level4.toList());
+        return order;
+}
     public boolean isEmpty() {
         // COMPLETED: Return true only when all four lanes are empty.
         return level1.isEmpty() && level2.isEmpty() && level3.isEmpty() && level4.isEmpty();
