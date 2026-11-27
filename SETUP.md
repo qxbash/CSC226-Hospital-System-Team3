@@ -9,9 +9,10 @@ All data in this project is fictional.
 |------|---------|-------|
 | JDK | **25** (LTS) | Any vendor works, e.g. Eclipse Temurin 25 (https://adoptium.net) or Oracle OpenJDK 25 |
 | Maven | not required | Use the included Maven Wrapper (`mvnw` / `mvnw.cmd`), which downloads the right Maven automatically |
-| IDE | optional | IntelliJ IDEA, VS Code, or Eclipse.  |
+| IDE | optional | IntelliJ IDEA, VS Code, or Eclipse. The project does not depend on any IDE settings |
 
-JavaFX is downloaded automatically through `pom.xml`; nothing to install separately.
+JavaFX (GUI) and JUnit 5 (tests) are downloaded automatically through `pom.xml` the first time you build,
+so nothing else needs to be installed. The first build needs an internet connection.
 
 ## 2. Check your Java version
 
@@ -39,8 +40,12 @@ All commands below are run from this folder (the one containing `pom.xml`).
 | Run all tests | `.\mvnw.cmd test` | `./mvnw test` |
 | Launch the app | `.\mvnw.cmd javafx:run` | `./mvnw javafx:run` |
 
-The app starts on the Dashboard; use the buttons along the top to switch between the
-Dashboard, Patient, Visit and Navigation screens.
+When the app opens it loads the sample data from `data/` and shows how many patients, staff,
+locations and connections were loaded (or an error if a file is missing). Use the tabs along the top
+to switch between the Dashboard, Patient, Visit and Navigation screens.
+
+The GUI needs a computer with a screen. It will not open in a terminal-only environment
+such as GitHub Codespaces (building and testing still work there).
 
 ## 5. Project layout
 
@@ -61,7 +66,15 @@ CSC226-Hospital-System-Team3/
 
 
 
-## 6. Troubleshooting
+## 6. Files, paths and line endings
+
+- All data files are loaded by **relative path** (for example `data/hospital-layout.csv`), so the project
+  works from any folder on any computer. Never use paths like `C:\Users\...` or `/Users/...`.
+- Source and data files are **UTF-8**.
+- `.gitattributes` keeps `mvnw` on Unix (LF) line endings and `mvnw.cmd` on Windows (CRLF) line endings,
+  so the wrapper works on every operating system.
+
+## 7. Troubleshooting
 
 | Problem | Fix |
 |---------|-----|
@@ -70,6 +83,12 @@ CSC226-Hospital-System-Team3/
 | `permission denied: ./mvnw` (macOS/Linux) | Run `chmod +x mvnw` once |
 | `mvn` is not recognized | Use the wrapper (`.\mvnw.cmd` or `./mvnw`) instead of `mvn` |
 | `package ... does not exist` | Check the file's `package` line matches its folder under `src/main/java` |
-| `FileNotFoundException` for a CSV | Run from the project root, and check the path starts with `data/` |
-| IntelliJ shows no colors / folders are grey | Right-click `pom.xml` → Add as Maven Project||
+| "File not found" / "Hospital layout file not found" | Run the app from the project folder (the one with `pom.xml`); data paths are relative, like `data/patients.csv` |
+| IntelliJ shows no colors / folders are grey | Right-click `pom.xml` → Add as Maven Project, then set the Project SDK to 25 |
+| Window does not open in Codespaces / a remote terminal | The GUI needs a screen; run it on your own computer |
 
+## 8. Checking a fresh clone
+
+Before each deadline, clone the repository into a **new, empty folder** (not your usual working copy)
+and follow only this guide: check `java -version`, run the tests, launch the app, and confirm the sample
+data loads. Afterwards, `git status` should show no changes.

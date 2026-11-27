@@ -1,75 +1,62 @@
-# CSC226-Hospital-System-Team3
+# CSC226 Hospital System (Team 3)
+
 A Java desktop application that simulates hospital operations: patient intake,
-a four-level triage waiting room, staff assignment, and navigation between
-hospital locations.
+a four-level triage waiting room, staff assignment, treatment history, and
+navigation between hospital locations.
 
 **All patient, staff and location data in this project is fictional.**
 
-## Quick start
+## Getting started
 
-Requires **JDK 25**. Maven is not required; the included Maven Wrapper downloads it.
-Full setup steps and troubleshooting are in [SETUP.md](SETUP.md).
+You need **JDK 25**. You do not need to install Maven; the Maven Wrapper downloads it.
+Run these from the project folder (the one with `pom.xml`):
 
 | Task | Windows (PowerShell) | macOS / Linux |
 |------|----------------------|---------------|
 | Build and run tests | `.\mvnw.cmd clean test` | `./mvnw clean test` |
 | Launch the app | `.\mvnw.cmd javafx:run` | `./mvnw javafx:run` |
 
-Run the commands from the project folder (the one containing `pom.xml`).
-The GUI needs a machine with a screen; it will not open in a terminal-only
-environment such as GitHub Codespaces.
+Full setup steps and troubleshooting: [SETUP.md](SETUP.md)
 
-## Current status (Milestone 2)
+## Feature status
 
-<!-- Update each line before submitting so it matches what actually works. -->
-
-**Working**
-- Maven build from the command line, with JDK 25 enforced
-- Custom data structures: `LinkedQueue`, `LinkedStack`, four-lane `EmergencyWaitingRoom`, `TreatmentHistory`
-- Patient registry with duplicate-ID rejection
-- Staff roster and assignment (`StaffRoster`, least-loaded qualified staff)
-- `HospitalGraph` (weighted, undirected adjacency list) loaded from `data/hospital-layout.csv`
-  by `GraphLoader`: 12 locations, 15 connections
-- JUnit tests for the data structures, registry, roster, search and graph loading
-
-**Skeleton / in progress**
-- GUI shell with Dashboard, Patient, Visit and Navigation screens
-- Patient intake through the GUI and the waiting-room display
-- Loading sample patients and staff from `data/` at startup
-- Visit screen (placeholder)
-
-**Not started (planned for later milestones)**
-- Shortest-route finding with Dijkstra (`RoutingService`); the predicted
-  Entrance → Ward route (weight 18) is a disabled placeholder test
-- Visit workflow statuses (`Visit`, `VisitService`)
-- Saving and reloading program state (`PersistenceService`)
+| Feature | Status |
+|---------|--------|
+| Patient intake and search | Working |
+| Triage waiting room (four lanes, called in order) | Working |
+| Staff assignment | Working |
+| Treatment history | Working |
+| Hospital map loaded from `data/hospital-layout.csv` | Working |
+| Shortest route between locations (Dijkstra) | Not started |
+| Visit workflow (waiting → called → in care → completed) | Skeleton |
+| Saving and reloading data | Not started |
 
 ## Project layout
 
 ```text
 CSC226-Hospital-System-Team3/
-├── pom.xml, mvnw, mvnw.cmd, .mvn/   build files (Maven Wrapper)
-├── data/                            fictional sample data
-│   ├── hospital-layout.csv          hospital map: from,to,weight
+├── pom.xml              build file (dependencies, Java version, plugins)
+├── mvnw, mvnw.cmd       Maven Wrapper
+├── README.md, SETUP.md  Markdown files
+├── data/                fictional sample data, loaded by relative path
+│   ├── hospital-layout.csv
 │   ├── patients.csv
 │   └── staff.csv
-├── docs/                            milestone documents and screenshots
+├── docs/                milestone documents and screenshots
 └── src/
-    ├── main/java/                   application code, one package per area
-    └── test/java/                   JUnit tests, mirroring the main packages
+    ├── main/java/       production code
+    └── test/java/       JUnit 5 tests (mirrors the main packages)
 ```
-
-The `Main` classes inside the lab packages (`patient_intake`, `triage_efficiency`,
-`medical_action_tracking`, `staff_assignment`) are earlier weekly demos. The
-application is launched with `javafx:run`.
 
 ## Team
 
-| Member | Main responsibility |
-|--------|---------------------|
-| Nolan  | Hospital graph and layout loading, build setup, patient and staff models |
-| Jalen  | Waiting room and intake logic, sample data loading |
-| Quin   | GUI screens and documentation |
+| Area | Owner | Reviewer |
+|------|-------|----------|
+| Patient and visit models, registry  | Jalen | Nolan|
+| Staff roster and assignment service  | Nolan | Jalen |
+| Graph loader, adjacency list, routing contract | Nolan | Quin |
+| Queues, stack, and workflow state | Jalen| Quin |
+| Persistence and reconstruction| Quin | Nolan |
+| Testing, build, and documentation | Nolan | Quin |
+| GUI shell and screen navigation | Quin | Jalen |
 
-How we work (branches, commits, pull requests and reviews) is described in
-[CONTRIBUTING.md](CONTRIBUTING.md).
