@@ -1,7 +1,9 @@
 package gui;
 
+import app.App;
+
 public class Launcher {
     public static void main(String[] args) {
-        HospitalApp.main(args);
+        App.main(args);
     }
 }
