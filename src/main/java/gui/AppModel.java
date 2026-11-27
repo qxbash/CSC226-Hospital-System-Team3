@@ -1,0 +1,188 @@
+package gui;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+
+import medical_action_tracking.EmergencyWaitingRoom;
+import medical_action_tracking.TreatmentHistory;
+import navigation.GraphLoader;
+import navigation.HospitalGraph;
+import patient_intake.Patient;
+import patient_intake.PatientRegistry;
+import persistence.PersistenceService;
+import staff_assignment.StaffMember;
+import staff_assignment.StaffRoster;
+import triage_efficiency.EfficiencyTester;
+
+/** The data shared by every screen. Screens register a listener to redraw when it changes. */
+public class AppModel {
+
+    // Relative to the project folder that contains pom.xml
+    public static final String PATIENTS_CSV = "data/patients.csv";
+    public static final String STAFF_CSV = "data/staff.csv";
+    public static final String LAYOUT_CSV = "data/hospital-layout.csv";
+
+    /** What happened when the sample data was loaded. */
+    public record LoadReport(int patients, int staff, int locations, int connections, List<String> problems) {
+
+        public boolean ok() { return problems.isEmpty(); }
+
+        /** One clear line for the status bar. */
+        public String message() {
+            if (ok()) {
+                return "Sample data loaded: " + patients + " patients, " + staff + " staff, "
+                        + locations + " locations, " + connections + " connections.";
+            }
+            if (patients == 0 && staff == 0 && locations == 0) {
+                return "Failed to load sample data: " + problems.get(0);
+            }
+            return "Sample data loaded with " + problems.size() + " problem(s): "
+                    + patients + " patients, " + staff + " staff, " + locations + " locations.";
+        }
+    }
+
+    // ---- model ----
+    private final PatientRegistry registry = new PatientRegistry();
+    private final EmergencyWaitingRoom waitingRoom = new EmergencyWaitingRoom();
+    private final TreatmentHistory history = new TreatmentHistory();
+    private final StaffRoster roster = new StaffRoster();
+    private final EfficiencyTester tester = new EfficiencyTester();
+    private final Set<String> queuedIds = new HashSet<>(); // patients currently in the waiting room
+    private HospitalGraph graph = new HospitalGraph();
+
+    // ---- observable views shared by more than one screen ----
+    private final ObservableList<Patient> patientData = FXCollections.observableArrayList();
+    private final ObservableList<StaffMember> staffData = FXCollections.observableArrayList();
+
+    private final List<Runnable> listeners = new ArrayList<>();
+
+    // ---- accessors ----
+    public PatientRegistry registry() { return registry; }
+    public EmergencyWaitingRoom waitingRoom() { return waitingRoom; }
+    public TreatmentHistory history() { return history; }
+    public StaffRoster roster() { return roster; }
+    public EfficiencyTester tester() { return tester; }
+    public HospitalGraph graph() { return graph; }
+    public ObservableList<Patient> patientData() { return patientData; }
+    public ObservableList<StaffMember> staffData() { return staffData; }
+
+    // ---- change notification ----
+    public void addListener(Runnable listener) { listeners.add(listener); }
+
+    public void fireChanged() {
+        for (Runnable r : listeners) r.run();
+    }
+
+    // =====================================================================
+    // data loading
+    // =====================================================================
+
+    /** Loads patients, staff and the hospital map. Call once at startup. */
+    public LoadReport loadAll() {
+        List<String> problems = new ArrayList<>();
+        int patients = loadPatientsCsv(problems);
+        int staff = loadStaffCsv(problems);
+        loadGraph(problems);
+        return new LoadReport(patients, staff, graph.locationCount(), graph.connectionCount(), problems);
+    }
+
+    /** Adds every patient from patients.csv that is not already in the registry. */
+    public int loadPatientsCsv(List<String> problems) {
+        int added = 0;
+        try {
+            for (Patient p : PersistenceService.loadPatients(PATIENTS_CSV, problems)) {
+                // skip patients already loaded (Load CSV can be pressed twice)
+                if (registry.getPatientByID(p.getPatientID()) != null) continue;
+                registry.addPatient(p);
+                added++;
+            }
+        } catch (IOException ex) {
+            problems.add(ex.getMessage());
+        }
+        refreshPatients();
+        return added;
+    }
+
+    /** Adds every staff member from staff.csv. */
+    public int loadStaffCsv(List<String> problems) {
+        int added = 0;
+        try {
+            for (StaffMember m : PersistenceService.loadStaff(STAFF_CSV, problems)) {
+                try {
+                    // rejects duplicate IDs
+                    roster.addStaff(m);
+                    staffData.add(m);
+                    added++;
+                } catch (IllegalArgumentException ex) {
+                    problems.add(ex.getMessage());
+                }
+            }
+        } catch (IOException ex) {
+            problems.add(ex.getMessage());
+        }
+        sortStaff();
+        return added;
+    }
+
+    /** (Re)loads the hospital graph from data/hospital-layout.csv. */
+    public void loadGraph(List<String> problems) {
+        List<String> warnings = new ArrayList<>();
+        try {
+            graph = GraphLoader.load(LAYOUT_CSV, warnings);
+        } catch (IOException ex) {
+            problems.add(ex.getMessage());
+            graph = new HospitalGraph();
+        }
+        problems.addAll(warnings);
+        fireChanged();
+    }
+
+    // =====================================================================
+    // actions the screens share
+    // =====================================================================
+
+    /** Adds a patient to the registry (throws IllegalArgumentException on a duplicate ID). */
+    public void addPatient(Patient p) {
+        registry.addPatient(p);
+        refreshPatients();
+    }
+
+    /** Puts a patient in the waiting room. Returns false if already queued or the triage level is invalid. */
+    public boolean tryQueue(Patient p) {
+        if (queuedIds.contains(p.getPatientID())) return false;
+        if (!waitingRoom.addPatient(p)) return false;
+        queuedIds.add(p.getPatientID());
+        fireChanged();
+        return true;
+    }
+
+    public boolean isQueued(String patientId) { return queuedIds.contains(patientId); }
+
+    /** Removes and returns the next patient to be seen (null if the room is empty). */
+    public Patient callNextPatient() {
+        Patient p = waitingRoom.nextPatient();
+        if (p != null) queuedIds.remove(p.getPatientID());
+        fireChanged();
+        return p;
+    }
+
+    /** Most senior first, then lightest load, mirroring displayRoster(). */
+    public void sortStaff() {
+        FXCollections.sort(staffData, Comparator
+                .comparing(StaffMember::getSeniority).reversed()
+                .thenComparing(StaffMember::compareTo));
+        fireChanged();
+    }
+
+    private void refreshPatients() {
+        patientData.setAll(registry.getPatientRegistry());
+        fireChanged();
+    }
+}
