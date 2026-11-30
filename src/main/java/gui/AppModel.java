@@ -30,14 +30,14 @@ public class AppModel {
     public static final String LAYOUT_CSV = "data/hospital-layout.csv";
 
     /** What happened when the sample data was loaded. */
-    public record LoadReport(int patients, int staff, int locations, int connections, List<String> problems) {
+    public record LoadReport(int patients, int queued, int staff, int locations, int connections, List<String> problems) {
 
         public boolean ok() { return problems.isEmpty(); }
 
         /** One clear line for the status bar. */
         public String message() {
             if (ok()) {
-                return "Sample data loaded: " + patients + " patients, " + staff + " staff, "
+                return "Sample data loaded: " + patients + " patients (" + queued + " in the waiting room), " + staff + " staff, "
                         + locations + " locations, " + connections + " connections.";
             }
             if (patients == 0 && staff == 0 && locations == 0) {
@@ -88,9 +88,10 @@ public class AppModel {
     public LoadReport loadAll() {
         List<String> problems = new ArrayList<>();
         int patients = loadPatientsCsv(problems);
+        int queued = queueAllPatients();   // waiting room starts filled, same as the patient list
         int staff = loadStaffCsv(problems);
         loadGraph(problems);
-        return new LoadReport(patients, staff, graph.locationCount(), graph.connectionCount(), problems);
+        return new LoadReport(patients, queued, staff, graph.locationCount(), graph.connectionCount(), problems);
     }
 
     /** Adds every patient from patients.csv that is not already in the registry. */
@@ -161,6 +162,13 @@ public class AppModel {
         queuedIds.add(p.getPatientID());
         fireChanged();
         return true;
+    }
+
+    /** Queues every registered patient that is not already waiting. Returns how many were added. */
+    public int queueAllPatients() {
+        int count = 0;
+        for (Patient p : registry.getPatientRegistry()) if (tryQueue(p)) count++;
+        return count;
     }
 
     public boolean isQueued(String patientId) { return queuedIds.contains(patientId); }
