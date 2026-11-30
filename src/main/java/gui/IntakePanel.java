@@ -63,6 +63,10 @@ public class IntakePanel extends HBox {
         // redraw the queue whenever the shared data changes
         model.addListener(this::refreshQueue);
         refreshQueue();
+
+        // patients queued automatically at startup (before this panel existed) get a log line too
+        int waiting = model.waitingRoom().size();
+        if (waiting > 0) waitingLog.add(0, "Auto-queued " + waiting + " patient(s) from the sample data.");
     }
 
     // ---- patient intake form ----
