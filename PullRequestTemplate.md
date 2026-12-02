@@ -22,3 +22,8 @@
 - [ ] Screenshots added if the GUI changed
 - [ ] Reviewed by a teammate and all comments resolved
 
+## Issues:
+Closes issue # ___
+
+Related to issue # ___
+
