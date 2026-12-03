@@ -15,6 +15,7 @@ import javafx.scene.layout.VBox;
 
 import navigation.HospitalGraph;
 
+
 /** "Navigation" tab: the hospital map loaded from data/hospital-layout.csv. */
 public class NavigationPanel extends VBox {
 

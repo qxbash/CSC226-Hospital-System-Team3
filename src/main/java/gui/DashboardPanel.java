@@ -21,6 +21,8 @@ import javafx.scene.layout.VBox;
 import staff_assignment.Seniority;
 import staff_assignment.StaffMember;
 
+
+
 /** "Dashboard" tab: hospital-wide counts and staff assignment. */
 public class DashboardPanel extends VBox {
 
@@ -33,6 +35,8 @@ public class DashboardPanel extends VBox {
     private final Label mapStat = new Label();
     private final TableView<StaffMember> staffTable;
     private final ObservableList<String> staffLog = FXCollections.observableArrayList();
+
+  
 
     public DashboardPanel(AppModel model) {
         super(8);

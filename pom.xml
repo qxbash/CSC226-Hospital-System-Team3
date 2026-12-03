@@ -25,6 +25,12 @@
             <artifactId>javafx-controls</artifactId>
             <version>${javafx.version}</version>
         </dependency>
+       <!---trying to add style into our GUI-->
+        <dependency>
+             <groupId>io.github.mkpaz</groupId>
+            <artifactId>atlantafx-base</artifactId>
+            <version>2.0.1</version>
+        </dependency>
 
         <!-- JUnit 5 for tests (api + engine in one) -->
         <dependency>
