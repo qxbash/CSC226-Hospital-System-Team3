@@ -11,6 +11,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
+
 /** The application window: loads the sample data, then shows the four tabs and a status bar. */
 public class MainWindow {
 
