@@ -34,6 +34,16 @@ class VisitTest {
         visit.setStatus(VisitStatus.COMPLETE);
         assertEquals(VisitStatus.COMPLETE, visit.getStatus());
     }
+    @Test
+    void assignStaffSavesStaffID() {
+        Visit visit = new Visit("V001", "P001", 2);
+
+        visit.assignStaff("S001");
+
+        assertEquals("S001", visit.getAssignedStaffID());
+    }
+
 }
+
     
 
