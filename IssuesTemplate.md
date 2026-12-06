@@ -13,8 +13,8 @@ A clear objective, so it is apparent when it is finished
 
 ## Acceptance checks:
 The tests that prove the issue has been completed and works (that it's done)
-- [ ] 
-- [ ] 
+- [ ] ?
+- [ ] ?
 - [ ] `.\mvnw.cmd clean test` passes
 
 ## Owner:
