@@ -1,91 +1,46 @@
 package navigation;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
+import java.io.Reader;
 import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVRecord;
 
-//Reads a hospital layout csv file (format: from,to,weight) into a HospitalGraph
-//Skips the header, blank lines and '#' comments.
-// Bad lines are skipped with a warning instead of stopping load
+//Reads a hospital layout csv file (from,to,weight) into a HospitalGraph
+//bad rows are skipped with a warning instead of stopping the load
+public class GraphLoader {
+
+    private GraphLoader() { }
+
+    //throws ioexception so the error doesnt need to be handled here and can go back to whoever called it
+    public static HospitalGraph load(String filePath, List<String> warnings) throws IOException {
+        HospitalGraph graph = new HospitalGraph();
+        // "CSVFormat.DEFAULT" starts with the default apache csv settings
+        // .builder() allows me to change some of those settings
+        // .setHeader() classifies the first line as the header
+        // .setSkipHeaderRecord(true) skips the header instead of trying to read it as data
+        // .setCommentMarker('#') consider # as a comment indicator so it skips lines that start with it
+        // .setTrim(true) remove any excess spaces
+        // .get(); indicates the end of the settings
+        CSVFormat format = CSVFormat.DEFAULT.builder().setHeader().setSkipHeaderRecord(true).setCommentMarker('#').setTrim(true).get();
 
 
-public class GraphLoader{
-
-    private static final String HEADER = "from,to,weight";
-
-    //private constructor so people cant make graphloader objects
-    private GraphLoader(){
-    }
-
-    //Loads the hospital layout file and returns the graph.
-    //prints a warning to console when a line is skipped
-    //location parameter should be the file path like "data/hospital-layout.csv"
-    //throws IOException if the file is missing or cannot be read
-
-    public static HospitalGraph load(String location) throws IOException{
-        ArrayList<String> warnings = new ArrayList<>();     //collects warnings if lines get skipped
-        HospitalGraph graph = load(location, warnings);         //fills warnings and sets graph so it can return
-        for (String warning : warnings) System.err.println("GraphLoader: " + warning);
+        try (Reader reader = Files.newBufferedReader(Path.of(filePath))) {
+            //CSVRecord is one row of the file already split
+            //format (my settings) .parse (read) reader (the file)
+            //for each row in the file
+            for (CSVRecord row : format.parse(reader)) {
+                //skips the row if there is a missing column, bad number, or the connection doesnt work
+                try {
+                    graph.addConnection(row.get("from"), row.get("to"), Integer.parseInt(row.get("weight")));
+                } catch (IllegalArgumentException error) {
+                    warnings.add("row " + row.getRecordNumber() + " skipped: " + error.getMessage());
+                }
+            }
+        }
         return graph;
     }
-
-    //Loads the hospital layout file and returns the graph.
-    //adds a warning to the warnings list for each line that was skipped
-    //throws IOException if the file is missing or cannot be read
-
-    public static HospitalGraph load(String location, List<String> warnings) throws IOException {
-        //location = string of file location. Ex: "data/hospital-layout.csv"
-        //warnings = a list (created by the caller) that we add a message to for each skipped line
-        //throws IOException = if the file can't be read, the caller has to handle it
-
-        HospitalGraph graph = new HospitalGraph();   // new map, no locations or connections
-        Path file = Path.of(location);               // turn the String into an actual file location
-
-        //  reader type      name  = (java class).creating the reader (which file it is, how to read the text)
-        try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-            String line;
-            int lineNumber = 0;
-
-            while ((line = reader.readLine()) != null) { //keep reading until readLine() returns null (null = end of file)
-                lineNumber++;
-                String trimmed = line.strip(); // remove spaces at the start and end
-                if (trimmed.isEmpty() || trimmed.startsWith("#")) continue; //skip blank lines and comment lines starting with #
-                if (trimmed.equalsIgnoreCase(HEADER)) continue;
-
-                String[] parts = trimmed.split(",", -1);
-
-                    //if theres not 3 parts (Entrance,Registration,3) the line is invalid
-                    if (parts.length != 3) {
-                        warnings.add("line " + lineNumber + " was skipped: expected from,to,weight but got \"" + trimmed + "\"");
-                        continue;
-                    }
-
-                    // turn the weight text into a number: "3" -> 3
-                    int weight;
-                    try{
-                        weight = Integer.parseInt(parts[2].strip());
-                    }catch (NumberFormatException error) {   //only happens if the weight isn't a whole number. ex: "abc" or "2.2"
-                        warnings.add("line " + lineNumber + " was skipped: weight \"" + parts[2].strip() + "\" is not a whole number");
-                        continue;
-                    }
-
-                    // add the connection to the graph (both ways)
-                    try {
-                        graph.addConnection(parts[0], parts[1], weight);
-                    } catch (IllegalArgumentException error) {
-                        // addConnection refuses: a blank name, a weight of 0 or less, a place connected to itself, or a connection that already exists.
-                        warnings.add("line " + lineNumber + " was skipped: " + error.getMessage()); // error.getMessage() is the refusal explanation
-                    }
-                }   //end of the while loop
-            } catch(NoSuchFileException error){ //activates if the file doesnt exist
-                throw new IOException("Hospital layout file not found: " + location + " (run the app from the project folder that contains pom.xml)");
-            }
-            return graph;
-        }
-    }
+}
