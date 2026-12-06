@@ -1,53 +1,80 @@
 package visit_workflow;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Queue;
+import java.util.NoSuchElementException;
 import java.util.UUID;
-import java.util.function.Consumer;
+
+import medical_action_tracking.EmergencyWaitingRoom;
+import patient_intake.Patient;
+import staff_assignment.Seniority;
+import staff_assignment.StaffMember;
+import staff_assignment.StaffRoster;
 
 public class VisitService {
- private final List<Visit> visits = new ArrayList<>();
-    private final Consumer<String> releaseStaff;
+    private final EmergencyWaitingRoom waitingRoom;
+    private final StaffRoster roster;
 
-    public VisitService(Consumer<String> releaseStaff) {
-        this.releaseStaff = releaseStaff; }
+    // Lookups only (queue ORDER lives in the waiting room lanes).
+    private final Map<String, Visit> openVisits = new HashMap<>();          // patientID -> open visit
+    private final Map<String, StaffMember> assignedStaff = new HashMap<>(); // patientID -> staff chosen by roster
 
-    public Visit createVisit(String patientID, int triageLevel) {
-        for (Visit v : visits) {
-            if (v.getPatientID().equals(patientID) && v.getStatus() != VisitStatus.COMPLETE) {
-                return null; // patient already has an open visit
-            }
+    public VisitService(EmergencyWaitingRoom waitingRoom, StaffRoster roster) {
+        this.waitingRoom = waitingRoom;
+        this.roster = roster;
+    }
+
+    // Visits go into the EmergencyWaitingRoom lanes, not a separate list.
+    public Visit createVisit(Patient patient) {
+        if (patient == null || openVisits.containsKey(patient.getPatientID())) {
+            return null; // patient already has an open visit
         }
-        Visit visit = new Visit(UUID.randomUUID().toString(), patientID, triageLevel);
-        visits.add(visit);
+        if (!waitingRoom.addPatient(patient)) {
+            return null; // invalid triage level, nothing was queued
+        }
+        Visit visit = new Visit(UUID.randomUUID().toString(), patient.getPatientID(), patient.getTriageLevel());
+        openVisits.put(patient.getPatientID(), visit);
         return visit;
     }
 
-    public boolean assignStaff(Visit visit, String staffID) {
-        if (visit.getStatus() != VisitStatus.WAITING) {
+    // Checks the visit is waiting, then the roster picks the staff member itself.
+    public boolean assignStaff(Visit visit, Seniority required) {
+        if (visit == null || visit.getStatus() != VisitStatus.WAITING) {
             return false;
         }
-        visit.assignStaff(staffID);
+        StaffMember staff;
+        try {
+            staff = roster.assign(required);
+        } catch (NoSuchElementException e) {
+            return false; // nobody qualifies, nothing changed
+        }
+        assignedStaff.put(visit.getPatientID(), staff);
+        visit.assignStaff(staff.getStaffId());
         visit.setStatus(VisitStatus.ASSIGNED);
         return true;
     }
 
+    // Calls release on the StaffRoster directly.
     public boolean completeVisit(Visit visit) {
-        if (visit.getStatus() != VisitStatus.ASSIGNED) {
+        if (visit == null || visit.getStatus() != VisitStatus.ASSIGNED) {
             return false;
         }
+        StaffMember staff = assignedStaff.remove(visit.getPatientID());
+        if (staff != null) {
+            roster.release(staff);
+        }
         visit.setStatus(VisitStatus.COMPLETE);
-        releaseStaff.accept(visit.getAssignedStaffID());
+        openVisits.remove(visit.getPatientID());
         return true;
     }
 
-    // The waiting visits for one triage level, oldest first
+    // The waiting visits for one triage level, in lane order (oldest first).
     public List<Visit> getQueue(int triageLevel) {
-        return visits.stream()
-                .filter(v -> v.getTriageLevel() == triageLevel && v.getStatus() == VisitStatus.WAITING).toList();
+        return waitingRoom.getQueueOrder().stream()
+                .filter(p -> p.getTriageLevel() == triageLevel)
+                .map(p -> openVisits.get(p.getPatientID()))
+                .filter(v -> v != null && v.getStatus() == VisitStatus.WAITING)
+                .toList();
     }
-   
 }
+
