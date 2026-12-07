@@ -23,7 +23,7 @@ public class EmergencyWaitingRoom {
      */
     public boolean addPatient(Patient patient) {
         // COMPLETED: Validate the patient and place them in the matching lane.
-        if (patient == null) {
+        if (patient == null || isQueued(patient.getPatientID())) {
             return false;
         }
         int level = patient.getTriageLevel();
@@ -41,6 +41,10 @@ public class EmergencyWaitingRoom {
         }
         return true;
     }   
+    // return true if a patient with this ID is in any lanes
+    public boolean isQueued(String patientId) {
+    return getQueueOrder().stream().anyMatch(p -> p.getPatientID().equals(patientId));
+}
 
     public boolean removePatient(String patientID) {
         if (patientID == null) {

@@ -3,9 +3,7 @@ package gui;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -54,7 +52,6 @@ public class AppModel {
     private final TreatmentHistory history = new TreatmentHistory();
     private final StaffRoster roster = new StaffRoster();
     private final EfficiencyTester tester = new EfficiencyTester();
-    private final Set<String> queuedIds = new HashSet<>(); // patients currently in the waiting room
     private HospitalGraph graph = new HospitalGraph();
 
     // ---- observable views shared by more than one screen ----
@@ -157,9 +154,7 @@ public class AppModel {
 
     /** Puts a patient in the waiting room. Returns false if already queued or the triage level is invalid. */
     public boolean tryQueue(Patient p) {
-        if (queuedIds.contains(p.getPatientID())) return false;
         if (!waitingRoom.addPatient(p)) return false;
-        queuedIds.add(p.getPatientID());
         fireChanged();
         return true;
     }
@@ -171,12 +166,11 @@ public class AppModel {
         return count;
     }
 
-    public boolean isQueued(String patientId) { return queuedIds.contains(patientId); }
+    public boolean isQueued(String patientId) { return waitingRoom.isQueued(patientId); }
 
     /** Removes and returns the next patient to be seen (null if the room is empty). */
     public Patient callNextPatient() {
         Patient p = waitingRoom.nextPatient();
-        if (p != null) queuedIds.remove(p.getPatientID());
         fireChanged();
         return p;
     }

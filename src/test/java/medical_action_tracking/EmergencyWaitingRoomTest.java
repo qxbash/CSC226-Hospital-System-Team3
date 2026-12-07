@@ -50,4 +50,17 @@ class EmergencyWaitingRoomTest {
         return new Patient(patientID, "Test", "Patient", 30, "Checkup", triageLevel,
                 "Waiting", "ER-001", 9, "INS-001");
     }
+    @Test
+    void rejectsSecondQueueUntilPatientIsCalled() {
+    EmergencyWaitingRoom waitingRoom = new EmergencyWaitingRoom();
+    Patient first = patient("P001", 2);
+
+    assertTrue(waitingRoom.addPatient(first));
+    assertFalse(waitingRoom.addPatient(first));
+    assertFalse(waitingRoom.addPatient(patient("P001", 1))); // same ID, different object
+    assertEquals(1, waitingRoom.size());
+
+    waitingRoom.nextPatient();
+    assertTrue(waitingRoom.addPatient(first));
+}
 }
