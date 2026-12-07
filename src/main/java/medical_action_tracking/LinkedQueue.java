@@ -81,6 +81,27 @@ public class LinkedQueue<T> {
         for (Node n = front; n != null; n = n.next) items.add(n.data);
         return items;
 }
+public boolean remove(T item) {
+    Node previous = null;
+    Node current = front;
+    while (current != null) {
+        if (current.data.equals(item)) {
+            if (previous == null) {
+                front = current.next; // removing the front node
+            } else {
+                previous.next = current.next;  // skip over the node
+            }
+            if (current == rear) {
+                rear = previous;  // removed the last node, so rear moves back
+                 }
+            size--;
+            return true;
+        }
+        previous = current;
+        current = current.next;
+    }
+    return false;
+}
     @Override
     public String toString() {
         // COMPLETED: Recursively build a string from front to rear without changing the queue.

@@ -42,6 +42,25 @@ public class EmergencyWaitingRoom {
         return true;
     }   
 
+    public boolean removePatient(String patientID) {
+        if (patientID == null) {
+            return false;
+        }
+        return removePatientFromLane(level1, patientID)
+                || removePatientFromLane(level2, patientID)
+                || removePatientFromLane(level3, patientID)
+                || removePatientFromLane(level4, patientID);
+    }
+
+    private boolean removePatientFromLane(LinkedQueue<Patient> lane, String patientID) {
+        for (Patient patient : lane.toList()) {
+            if (patientID.equals(patient.getPatientID())) {
+                return lane.remove(patient);
+            }
+        }
+        return false;
+    }
+
     /**
      * Remove the next patient, checking triage level 1 before level 2, and so on.
      */
