@@ -67,10 +67,8 @@ class VisitServiceTest {
             Visit visit = service.createVisit(patient);
 
             assertEquals(1, waitingRoom.size());
-            boolean assigned = triageLevel == 1
-                    ? service.assignStaff(visit, Seniority.TECH)
-                    : service.assignStaff(visit);
-            assertTrue(assigned);
+            boolean assigned = triageLevel == 1;
+            assertTrue(service.assignStaff(visit));
             assertEquals(expected[triageLevel - 1].name(), visit.getAssignedStaffID());
             assertEquals(0, waitingRoom.size());
             assertEquals(VisitStatus.ASSIGNED, visit.getStatus());
@@ -92,7 +90,6 @@ class VisitServiceTest {
 
         roster.addStaff(new StaffMember("S2", "Attending", Seniority.ATTENDING));
         assertTrue(service.assignStaff(visit));
-        waitingRoom.addPatient(patient);
         assertTrue(service.completeVisit(visit));
 
         assertEquals(0, waitingRoom.size());

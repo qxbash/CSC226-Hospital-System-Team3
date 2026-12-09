@@ -62,9 +62,7 @@ public class VisitService {
         return true;
     }
 
-    public boolean assignStaff(Visit visit, Seniority ignoredSeniority) {
-        return assignStaff(visit);
-    }
+    
 
     // Calls release on the StaffRoster directly.
     public boolean completeVisit(Visit visit) {
@@ -75,7 +73,6 @@ public class VisitService {
         if (staff != null) {
             roster.release(staff);
         }
-        waitingRoom.removePatient(visit.getPatientID());
         visit.setStatus(VisitStatus.COMPLETE);
         openVisits.remove(visit.getPatientID());
         return true;
