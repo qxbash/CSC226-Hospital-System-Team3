@@ -25,11 +25,11 @@ Full setup steps and troubleshooting: [SETUP.md](SETUP.md)
 | Patient intake and search | Working |
 | Triage waiting room (four lanes, called in order) | Working |
 | Staff assignment | Working |
-| Treatment history | Working |
+| Treatment history | Working (not fully implemented)|
 | Hospital map loaded from `data/hospital-layout.csv` | Working |
-| Shortest route between locations (Dijkstra) | Not started |
-| Visit workflow (waiting → called → in care → completed) | Skeleton |
-| Saving and reloading data | Not started |
+| Shortest route between locations (Dijkstra) | Working (needs gui implementation) |
+| Visit workflow (waiting → assigned → complete) | Working (needs gui implementation)|
+| Saving and reloading data | started (partial)|
 
 ## Project layout
 
@@ -53,10 +53,10 @@ CSC226-Hospital-System-Team3/
 | Area | Owner | Reviewer |
 |------|-------|----------|
 | Patient and visit models, registry  | Jalen | Nolan|
+| Queues, stack, and workflow state | Jalen| Quin |
 | Staff roster and assignment service  | Nolan | Jalen |
 | Graph loader, adjacency list, routing contract | Nolan | Quin |
-| Queues, stack, and workflow state | Jalen| Quin |
-| Persistence and reconstruction| Quin | Nolan |
 | Testing, build, and documentation | Nolan | Quin |
+| Persistence and reconstruction| Quin | Nolan |
 | GUI shell and screen navigation | Quin | Jalen |
 

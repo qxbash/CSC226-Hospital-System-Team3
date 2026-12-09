@@ -24,29 +24,24 @@ Blockers and dependencies stay visible in the Issues tab.
 
 ## Branches
 
+- Keep branches short-lived and merge them within a few days.
 - Never work directly on `main`.
 - Branch from the latest `main`:
   ```
   git checkout main
   git pull
-  git checkout -b feature/patient-intake
+  git checkout -b patient-intake
   ```
-- Use readable names with a prefix:
-  - `feature/...` new features (e.g. `feature/graph-loader`)
-  - `fix/...` bug fixes (e.g. `fix/queue-reload-order`)
-  - `test/...` tests only (e.g. `test/dijkstra-cases`)
-  - `docs/...` documentation only
-- Keep branches short-lived and merge them within a few days.
 
 ## Commits
 
-- One coherent change per commit.
-- Write a clear message that says what changed, with a prefix:
-  - `feat: load weighted graph from CSV`
-  - `fix: reject duplicate patient IDs`
-  - `test: add GraphLoader count test`
-  - `docs: update SETUP troubleshooting`
 - Never commit passwords, tokens, IDE files, real patient data, generated files (`target/`) or absolute paths.
+- One coherent change per commit.
+- Write a clear message that says what changed:
+  - `load weighted graph from CSV`
+  - `reject duplicate patient IDs`
+  - `add GraphLoader count test`
+  - `update SETUP troubleshooting`
 
 ## Pull requests
 
