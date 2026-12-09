@@ -67,7 +67,6 @@ class VisitServiceTest {
             Visit visit = service.createVisit(patient);
 
             assertEquals(1, waitingRoom.size());
-            boolean assigned = triageLevel == 1;
             assertTrue(service.assignStaff(visit));
             assertEquals(expected[triageLevel - 1].name(), visit.getAssignedStaffID());
             assertEquals(0, waitingRoom.size());

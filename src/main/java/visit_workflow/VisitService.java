@@ -36,6 +36,9 @@ public class VisitService {
         if (openVisits.containsKey(patientID)) {
             throw new IllegalArgumentException("Patient already has an open visit: " + patientID);
         }
+        if( waitingRoom.isQueued(patientID)) {
+            throw new IllegalArgumentException("Patient is already in the waiting room: " + patientID);
+        }
         if (!waitingRoom.addPatient(patient)) {
             throw new IllegalArgumentException("Invalid triage level: " + patient.getTriageLevel());
         }
