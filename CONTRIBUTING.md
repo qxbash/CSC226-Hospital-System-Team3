@@ -65,7 +65,7 @@ Blockers and dependencies stay visible in the Issues tab.
 - Use **Review changes → Approve** (or Request changes) and leave a comment. A plain comment is not an approval.
 - The reviewer checks:
   - **Behavior**: does it do what the issue says?
-  - **Design boundaries**: the GUI only calls services; file reading stays in persistence
+  - **Design boundaries**: the GUI only calls services; file reading stays in loader/persistence files
   - **Tests**: present and passing
   - **Paths**: relative (`data/...`), never `C:\Users\...`
   - **Readability**: clear names and short comments
