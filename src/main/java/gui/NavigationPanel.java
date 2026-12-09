@@ -2,7 +2,6 @@ package gui;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -65,11 +64,7 @@ public class NavigationPanel extends VBox {
         HospitalGraph graph = model.graph();
         List<MapRow> rows = new ArrayList<>();
         for (String location : graph.getLocations()) {
-            List<HospitalGraph.Edge> edges = graph.getNeighbors(location);
-            String text = edges.stream()
-                    .map(edge -> edge.to() + " (" + edge.weight() + ")")
-                    .collect(Collectors.joining(", "));
-            rows.add(new MapRow(location, edges.size(), text));
+            rows.add(new MapRow(location, graph.neighborCount(location), graph.describeNeighbors(location)));
         }
         mapData.setAll(rows);
         mapSummary.setText("Locations: " + graph.locationCount()
