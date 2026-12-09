@@ -95,6 +95,42 @@ class VisitServiceTest {
         assertNull(service.getOpenVisit("P001"));
         assertEquals(VisitStatus.COMPLETE, visit.getStatus());
     }
+    
+    @Test
+    void assignRaisesWorkloadOnceAndSecondAssignChangesNothing() {
+        StaffRoster roster = new StaffRoster();
+        StaffMember first = new StaffMember("A1", "Attending One", Seniority.ATTENDING);
+        StaffMember second = new StaffMember("A2", "Attending Two", Seniority.ATTENDING);
+        roster.addStaff(first);
+        roster.addStaff(second);
+        VisitService service = new VisitService(new EmergencyWaitingRoom(), roster);
+        Visit visit = service.createVisit(patient("P001", 1));
+
+        assertTrue(service.assignStaff(visit));
+        assertEquals("A1", visit.getAssignedStaffID());
+        assertEquals(1, first.getCaseLoad());
+
+        // Second assign on the same visit must change nothing
+        assertFalse(service.assignStaff(visit));
+        assertEquals("A1", visit.getAssignedStaffID());
+        assertEquals(VisitStatus.ASSIGNED, visit.getStatus());
+        assertEquals(1, first.getCaseLoad());
+        assertEquals(0, second.getCaseLoad());
+    }
+
+    @Test
+    void assignWithNoQualifiedStaffLeavesVisitWaitingAndWorkloadsUnchanged() {
+        StaffRoster roster = new StaffRoster();
+        StaffMember tech = new StaffMember("T1", "Tech", Seniority.TECH);
+        roster.addStaff(tech);
+        VisitService service = new VisitService(new EmergencyWaitingRoom(), roster);
+        Visit visit = service.createVisit(patient("P001", 1)); // level 1 needs an ATTENDING
+
+        assertFalse(service.assignStaff(visit));
+        assertEquals(VisitStatus.WAITING, visit.getStatus());
+        assertNull(visit.getAssignedStaffID());
+        assertEquals(0, tech.getCaseLoad());
+    }
 
     private Patient patient(String patientID, int triageLevel) {
         return new Patient(patientID, "Test", "Patient", 30, "Checkup", triageLevel,
