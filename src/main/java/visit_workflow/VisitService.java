@@ -9,19 +9,27 @@ import patient_intake.Patient;
 import staff_assignment.Seniority;
 import staff_assignment.StaffMember;
 import staff_assignment.StaffRoster;
+import medical_action_tracking.TreatmentHistory;
 
 public class VisitService {
     private final EmergencyWaitingRoom waitingRoom;
     private final StaffRoster roster;
+    private final TreatmentHistory history;
 
     // Lookups only (queue ORDER lives in the waiting room lanes).
     private final Map<String, Visit> openVisits = new HashMap<>();          // patientID -> open visit
     private final Map<String, StaffMember> assignedStaff = new HashMap<>(); // patientID -> staff chosen by roster
     private int nextVisitId = 1;
 
-    public VisitService(EmergencyWaitingRoom waitingRoom, StaffRoster roster) {
+
+    public VisitService(EmergencyWaitingRoom waitingroom, StaffRoster roster){
+        this(waitingroom, roster, new TreatmentHistory());
+    }
+
+    public VisitService(EmergencyWaitingRoom waitingRoom, StaffRoster roster, TreatmentHistory history) {
         this.waitingRoom = waitingRoom;
         this.roster = roster;
+        this.history = history;
     }
 
     // Visits go into the EmergencyWaitingRoom lanes, not a separate list.
@@ -81,6 +89,16 @@ public class VisitService {
         return true;
     }
 
+    // Records a care action in the history and saves the visit ID with it.
+    public void recordCareAction(Visit visit, String treatment, String timestamp) {
+        if (visit == null) {
+            throw new IllegalArgumentException("Visit cannot be null");
+        }
+        history.addTreatment(visit.getPatientID(), treatment, timestamp,
+            visit.getAssignedStaffID(), visit.getVisitID());
+    }
+
+    
     public Visit getOpenVisit(String patientID) {
         return openVisits.get(patientID);
     }
