@@ -11,7 +11,7 @@ All data in this project is fictional.
 | Maven | not required | Use the included Maven Wrapper (`mvnw` / `mvnw.cmd`), which downloads the right Maven automatically |
 | IDE | optional | IntelliJ IDEA, VS Code, or Eclipse. The project does not depend on any IDE settings |
 
-JavaFX (GUI) and JUnit 5 (tests) are downloaded automatically through `pom.xml` the first time you build,
+JavaFX (GUI) and JUnit 5 (tests) and Apache Commons CSV (reading the hospital layout file) are downloaded automatically through `pom.xml` the first time you build,
 so nothing else needs to be installed. The first build needs an internet connection.
 
 ## 2. Check your Java version
@@ -86,6 +86,9 @@ CSC226-Hospital-System-Team3/
 | "File not found" / "Hospital layout file not found" | Run the app from the project folder (the one with `pom.xml`); data paths are relative, like `data/patients.csv` |
 | IntelliJ shows no colors / folders are grey | Right-click `pom.xml` → Add as Maven Project, then set the Project SDK to 25 |
 | Window does not open in Codespaces / a remote terminal | The GUI needs a screen; run it on your own computer |
+| IntelliJ shows red `org.apache.commons` or `junit` imports ("Cannot resolve symbol") | Open the Maven tab and click Reload. If still red: File > Invalidate Caches > Invalidate and Restart. The command-line build is not affected |
+| Maven sync fails with "Cannot run program ...jdk-27...java.exe" | Settings > Build Tools > Maven > Importing > JDK for importer = Project JDK (25), and Maven > Runner > JRE = Project JDK |
+
 
 ## 8. Checking a fresh clone
 
