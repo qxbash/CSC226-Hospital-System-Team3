@@ -142,9 +142,14 @@ class VisitServiceTest {
     @Test
     void recordingCareActionSavesVisitIdAndNewestComesFirst() {
         TreatmentHistory history = new TreatmentHistory();
-        VisitService service = new VisitService(new EmergencyWaitingRoom(), new StaffRoster(), history);
+        StaffRoster roster = new StaffRoster();
+        roster.addStaff(new StaffMember("R1", "Resident", Seniority.RESIDENT));
+        roster.addStaff(new StaffMember("N1", "Nurse", Seniority.NURSE));
+        VisitService service = new VisitService(new EmergencyWaitingRoom(), roster, history);
         Visit first = service.createVisit(patient("P001", 2));
         Visit second = service.createVisit(patient("P002", 3));
+        assertTrue(service.assignStaff(first));
+        assertTrue(service.assignStaff(second));
 
         service.recordCareAction(first, "Assessment", "2026-09-27 09:00");
         service.recordCareAction(second, "X-ray", "2026-09-27 09:05");
@@ -152,7 +157,20 @@ class VisitServiceTest {
         assertTrue(history.displayHistory().startsWith("[2026-09-27 09:05"));
         TreatmentRecord newest = history.undoLastAction();
         assertEquals("V2", newest.getVisitID());
+        assertEquals("N1", newest.getPerformedBy());
         assertEquals("V1", history.undoLastAction().getVisitID());
+    }
+
+    // Care actions are rejected unless the visit is ASSIGNED, and nothing is recorded
+    @Test
+    void recordingCareActionOnWaitingVisitIsRejected() {
+        TreatmentHistory history = new TreatmentHistory();
+        VisitService service = new VisitService(new EmergencyWaitingRoom(), new StaffRoster(), history);
+        Visit visit = service.createVisit(patient("P001", 3));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.recordCareAction(visit, "X-ray", "2026-09-27 09:05"));
+        assertNull(history.undoLastAction());
     }
 }
 

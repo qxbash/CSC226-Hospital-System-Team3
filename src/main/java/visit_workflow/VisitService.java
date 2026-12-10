@@ -94,8 +94,11 @@ public class VisitService {
         if (visit == null) {
             throw new IllegalArgumentException("Visit cannot be null");
         }
+        if (visit.getStatus() != VisitStatus.ASSIGNED) {
+            throw new IllegalArgumentException("Care actions can only be recorded on an assigned visit: " + visit.getVisitID());
+        }
         history.addTreatment(visit.getPatientID(), treatment, timestamp,
-            visit.getAssignedStaffID(), visit.getVisitID());
+                visit.getAssignedStaffID(), visit.getVisitID());
     }
 
     
