@@ -59,4 +59,29 @@ class GraphLoaderTest {
         assertThrows(IOException.class,
                 () -> GraphLoader.load("data/does-not-exist.csv", new ArrayList<>()));
     }
+
+    // neighborCount gives how many connections a location has
+    @Test
+    void neighborCountMatchesConnections() throws IOException {
+        HospitalGraph graph = GraphLoader.load("data/hospital-layout.csv", new ArrayList<>());
+        assertEquals(2, graph.neighborCount("Entrance"));
+        assertEquals(4, graph.neighborCount("Triage"));
+        assertEquals(1, graph.neighborCount("Storage"));
+    }
+
+    // describeNeighbors gives the display text for the Navigation tab
+    @Test
+    void describeNeighborsGivesDisplayText() throws IOException {
+        HospitalGraph graph = GraphLoader.load("data/hospital-layout.csv", new ArrayList<>());
+        assertEquals("Registration (3), WaitingRoom (6)", graph.describeNeighbors("Entrance"));
+        assertEquals("MaintenanceRoom (2)", graph.describeNeighbors("Storage"));
+    }
+
+    // both methods reject a location that isn't in the graph
+    @Test
+    void neighborMethodsRejectUnknownLocation() throws IOException {
+        HospitalGraph graph = GraphLoader.load("data/hospital-layout.csv", new ArrayList<>());
+        assertThrows(IllegalArgumentException.class, () -> graph.neighborCount("Moon"));
+        assertThrows(IllegalArgumentException.class, () -> graph.describeNeighbors("Moon"));
+    }
 }

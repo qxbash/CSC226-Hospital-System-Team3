@@ -68,6 +68,18 @@ public class HospitalGraph {
         return Collections.unmodifiableSet(graphMap.keySet());
     }
 
+    //number of connections one location has
+    public int neighborCount(String location) {
+        return getNeighbors(location).size();
+    }
+
+    //one location's connections as display text, like "Registration (3), WaitingRoom (6)"
+    public String describeNeighbors(String location) {
+        List<String> parts = new ArrayList<>();
+        for (Edge edge : getNeighbors(location)) parts.add(edge.to() + " (" + edge.weight() + ")");
+        return String.join(", ", parts);
+    }
+
     //number of locations/vertices
     public int locationCount() {
         return graphMap.size();
