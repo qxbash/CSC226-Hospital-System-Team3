@@ -13,6 +13,8 @@ import patient_intake.Patient;
 import staff_assignment.Seniority;
 import staff_assignment.StaffMember;
 import staff_assignment.StaffRoster;
+import medical_action_tracking.TreatmentHistory;
+import medical_action_tracking.TreatmentRecord;
 
 class VisitServiceTest {
 
@@ -95,7 +97,7 @@ class VisitServiceTest {
         assertNull(service.getOpenVisit("P001"));
         assertEquals(VisitStatus.COMPLETE, visit.getStatus());
     }
-    
+
     @Test
     void assignRaisesWorkloadOnceAndSecondAssignChangesNothing() {
         StaffRoster roster = new StaffRoster();
@@ -136,4 +138,21 @@ class VisitServiceTest {
         return new Patient(patientID, "Test", "Patient", 30, "Checkup", triageLevel,
                 "Waiting", "ER-001", 9, "INS-001");
     }
+
+    @Test
+    void recordingCareActionSavesVisitIdAndNewestComesFirst() {
+        TreatmentHistory history = new TreatmentHistory();
+        VisitService service = new VisitService(new EmergencyWaitingRoom(), new StaffRoster(), history);
+        Visit first = service.createVisit(patient("P001", 2));
+        Visit second = service.createVisit(patient("P002", 3));
+
+        service.recordCareAction(first, "Assessment", "2026-09-27 09:00");
+        service.recordCareAction(second, "X-ray", "2026-09-27 09:05");
+
+        assertTrue(history.displayHistory().startsWith("[2026-09-27 09:05"));
+        TreatmentRecord newest = history.undoLastAction();
+        assertEquals("V2", newest.getVisitID());
+        assertEquals("V1", history.undoLastAction().getVisitID());
+    }
 }
+
