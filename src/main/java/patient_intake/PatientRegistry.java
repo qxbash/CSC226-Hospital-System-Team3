@@ -53,8 +53,10 @@ public class PatientRegistry {
     public Patient getPatientByID(String patientID) {
         for (int i = 0; i < size; i++) {
         
-         if (patientRegistry[i].getPatientID().equals(patientID)) {
-            return patientRegistry[i];   // Returns the matching patient
+         if (patientRegistry[i].getPatientID().equalsIgnoreCase(patientID)) {{
+            return patientRegistry[i]; 
+         }
+              // Returns the matching patient
         }
     }
     
@@ -131,7 +133,7 @@ public class PatientRegistry {
      */
     public boolean updatePatient(Patient updatedPatient) {
         for (int i = 0; i < size; i++) {
-            if (patientRegistry[i].getPatientID().equals(updatedPatient.getPatientID())) {
+            if (patientRegistry[i].getPatientID().equalsIgnoreCase(updatedPatient.getPatientID())) {
                 patientRegistry[i] = updatedPatient;  // Replace old 
                 return true;   
             }

@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Test;
 import patient_intake.Patient;
 import staff_assignment.Seniority;
 import staff_assignment.StaffMember;
+import visit_workflow.Visit;
+import visit_workflow.VisitStatus;
 
 // Tests for the shared GUI model. None of these open a window:
 // AppModel only uses ObservableList, which works without starting JavaFX.
@@ -70,6 +72,39 @@ class AppModelTest {
 
         assertThrows(IllegalArgumentException.class, () -> model.addPatient(patient("P1", 3)));
         assertEquals(1, model.patientData().size());
+    }
+
+    // ---------------------------------------------------------------
+    // registerPatient (issue #42)
+    // ---------------------------------------------------------------
+
+    @Test
+    void registerPatientCreatesOneWaitingVisit() {
+        Visit visit = model.registerPatient(patient("P1", 2));
+
+        assertEquals(VisitStatus.WAITING, visit.getStatus());
+        assertEquals("P1", visit.getPatientID());
+        assertSame(visit, model.visitService().getOpenVisit("P1"));
+        assertEquals(1, model.waitingRoom().size(), "patient should be in the waiting list once");
+        assertEquals(1, model.visitService().getQueue(2).size());
+        assertEquals(1, model.patientData().size());
+    }
+
+    @Test
+    void registerDuplicatePatientChangesNothing() {
+        model.registerPatient(patient("P1", 2));
+
+        assertThrows(IllegalArgumentException.class, () -> model.registerPatient(patient("P1", 3)));
+        assertEquals(1, model.patientData().size());
+        assertEquals(1, model.waitingRoom().size());
+        assertTrue(model.visitService().getQueue(3).isEmpty(), "no visit should be opened for the duplicate");
+    }
+
+    @Test
+    void registerPatientWithBadTriageLevelChangesNothing() {
+        assertThrows(IllegalArgumentException.class, () -> model.registerPatient(patient("P1", 9)));
+        assertNull(model.registry().getPatientByID("P1"), "registration should be undone");
+        assertEquals(0, model.waitingRoom().size());
     }
 
     // ---------------------------------------------------------------

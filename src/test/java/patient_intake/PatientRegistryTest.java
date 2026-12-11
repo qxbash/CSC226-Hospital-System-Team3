@@ -114,7 +114,24 @@ public class PatientRegistryTest {
         assertEquals("John", registry.getPatientByID("P001").getFirstName(),
             "Original patient should not be replaced");
     }
-    
+        @Test
+    void testGetPatientByIDIgnoresCase() {
+        registry.addPatient(patient1);
+
+        assertNotNull(registry.getPatientByID("p001"), "p001 should find P001");
+    }
+
+    @Test
+    void testDuplicateIDWithDifferentCaseIsRejected() {
+        registry.addPatient(patient1);
+        Patient lowercase = new Patient(
+            "p001", "Mary", "Lee", 27, "Fever", 2, "Waiting", "Room104", 9, "INS99999"
+        );
+
+        assertThrows(IllegalArgumentException.class, () -> registry.addPatient(lowercase));
+        assertEquals(1, registry.getPatientRegistry().length, "Registry size should not change");
+    }
+
     @Test
     void testToString() {
         registry.addPatient(patient1);
