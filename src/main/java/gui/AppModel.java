@@ -1,6 +1,8 @@
 package gui;
 
 import java.io.IOException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -28,6 +30,7 @@ public class AppModel {
     public static final String PATIENTS_CSV = "data/patients.csv";
     public static final String STAFF_CSV = "data/staff.csv";
     public static final String LAYOUT_CSV = "data/hospital-layout.csv";
+        private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     /** What happened when the sample data was loaded. */
     public record LoadReport(int patients, int queued, int staff, int locations, int connections, List<String> problems) {
@@ -184,7 +187,15 @@ public class AppModel {
     /** Queues every registered patient that is not already waiting. Returns how many were added. */
     public int queueAllPatients() {
         int count = 0;
-        for (Patient p : registry.getPatientRegistry()) if (tryQueue(p)) count++;
+        for (Patient p : registry.getPatientRegistry()) {
+            try {
+                visitService.createVisit(p);
+                count++;
+            } catch (IllegalArgumentException ex) {
+                // already waiting, already has an open visit, or bad triage level: skip
+            }
+        }
+        if (count > 0) fireChanged();
         return count;
     }
 
@@ -197,6 +208,37 @@ public class AppModel {
         return p;
     }
 
+      /** The patient's open visit, or null if they have none. */
+    public Visit findOpenVisit(String patientId) {
+        return visitService.getOpenVisit(patientId);
+    }
+
+    /** Every WAITING visit, in the order patients will be called. */
+    public List<Visit> waitingVisits() {
+        List<Visit> visits = new ArrayList<>();
+        for (int level = 1; level <= 4; level++) visits.addAll(visitService.getQueue(level));
+        return visits;
+    }
+
+    /** VisitService picks the staff member. Returns false if the visit isn't WAITING or nobody qualifies. */
+    public boolean assignStaff(Visit visit) {
+        if (!visitService.assignStaff(visit)) return false;
+        sortStaff(); // a workload changed, so re-sort the staff table (also redraws)
+        return true;
+    }
+
+    /** Returns false if the visit isn't ASSIGNED. */
+    public boolean completeVisit(Visit visit) {
+        if (!visitService.completeVisit(visit)) return false;
+        sortStaff();
+        return true;
+    }
+
+    /** Throws IllegalArgumentException if the visit isn't ASSIGNED. */
+    public void recordCareAction(Visit visit, String treatment) {
+        visitService.recordCareAction(visit, treatment, LocalDateTime.now().format(TIMESTAMP));
+        fireChanged();
+    }
     /** Most senior first, then lightest load, mirroring displayRoster(). */
     public void sortStaff() {
         FXCollections.sort(staffData, Comparator

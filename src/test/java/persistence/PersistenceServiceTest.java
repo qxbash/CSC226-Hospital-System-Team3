@@ -11,7 +11,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import medical_action_tracking.EmergencyWaitingRoom;
 import patient_intake.Patient;
+import patient_intake.PatientRegistry;
 import staff_assignment.Seniority;
 import staff_assignment.StaffMember;
 
@@ -341,5 +343,84 @@ class PersistenceServiceTest {
 
         assertFalse(staff.isEmpty());
         assertTrue(warnings.isEmpty(), "sample file should load cleanly: " + warnings);
+    }
+
+    // ---------------------------------------------------------------
+    // waiting_queue.csv save/reload (issue #14)
+    // ---------------------------------------------------------------
+
+    private static Patient queuePatient(String id, int triage) {
+        return new Patient(id, "Test", "Patient", 30, "Cough", triage, "Waiting", "ER-1", 8, "INS-1");
+    }
+
+    // The IDs in the exact order patients will be called.
+    private static List<String> callOrder(EmergencyWaitingRoom room) {
+        List<String> ids = new ArrayList<>();
+        for (Patient p : room.getQueueOrder()) ids.add(p.getPatientID());
+        return ids;
+    }
+
+    @Test
+    void waitingQueueKeepsLaneOrderAfterSaveAndReload() throws IOException {
+        // Registry order (like patients.csv) is P1, P2, P3, P4, P5 ...
+        PatientRegistry registry = new PatientRegistry();
+        Patient p1 = queuePatient("P1", 2), p2 = queuePatient("P2", 2), p3 = queuePatient("P3", 1);
+        Patient p4 = queuePatient("P4", 2), p5 = queuePatient("P5", 3);
+        for (Patient p : List.of(p1, p2, p3, p4, p5)) registry.addPatient(p);
+
+        // ... but they arrived in a different order, so lane 2 is P4, P1, P2
+        EmergencyWaitingRoom before = new EmergencyWaitingRoom();
+        for (Patient p : List.of(p4, p5, p1, p3, p2)) before.addPatient(p);
+
+        String file = tempDir.resolve("waiting_queue.csv").toString();
+        PersistenceService.saveWaitingQueue(file, before);
+        List<String> warnings = new ArrayList<>();
+        EmergencyWaitingRoom after = PersistenceService.loadWaitingQueue(file, registry, warnings);
+
+        assertEquals(List.of("P3", "P4", "P1", "P2", "P5"), callOrder(before));
+        assertEquals(callOrder(before), callOrder(after), "lane order must be the same after a restart");
+        assertTrue(warnings.isEmpty(), warnings.toString());
+    }
+
+    @Test
+    void waitingQueueFileStoresLaneAndPosition() throws IOException {
+        EmergencyWaitingRoom room = new EmergencyWaitingRoom();
+        room.addPatient(queuePatient("P2", 2));
+        room.addPatient(queuePatient("P1", 2));
+
+        String file = tempDir.resolve("waiting_queue.csv").toString();
+        PersistenceService.saveWaitingQueue(file, room);
+
+        assertEquals(List.of("lane,position,patientID", "2,1,P2", "2,2,P1"), Files.readAllLines(Path.of(file)));
+    }
+
+    @Test
+    void loadWaitingQueueUsesPositionNotLineOrder() throws IOException {
+        PatientRegistry registry = new PatientRegistry();
+        registry.addPatient(queuePatient("A", 3));
+        registry.addPatient(queuePatient("B", 3));
+        registry.addPatient(queuePatient("C", 1));
+
+        // lines are shuffled on purpose
+        String file = writeCsv("waiting_queue.csv",
+                "lane,position,patientID", "3,2,A", "1,1,C", "3,1,B");
+        List<String> warnings = new ArrayList<>();
+        EmergencyWaitingRoom room = PersistenceService.loadWaitingQueue(file, registry, warnings);
+
+        assertEquals(List.of("C", "B", "A"), callOrder(room));
+    }
+
+    @Test
+    void loadWaitingQueueSkipsUnknownPatientWithWarning() throws IOException {
+        PatientRegistry registry = new PatientRegistry();
+        registry.addPatient(queuePatient("A", 2));
+
+        String file = writeCsv("waiting_queue.csv", "lane,position,patientID", "2,1,A", "2,2,GHOST");
+        List<String> warnings = new ArrayList<>();
+        EmergencyWaitingRoom room = PersistenceService.loadWaitingQueue(file, registry, warnings);
+
+        assertEquals(List.of("A"), callOrder(room));
+        assertEquals(1, warnings.size());
+        assertTrue(warnings.get(0).contains("GHOST"));
     }
 }

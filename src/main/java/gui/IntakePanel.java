@@ -151,8 +151,8 @@ public class IntakePanel extends HBox {
         });
         Button allToRoom = new Button("Send all");
         allToRoom.setOnAction(e -> {
-            int count = 0;
-            for (Patient p : model.registry().getPatientRegistry()) if (queue(p)) count++;
+             int count = model.queueAllPatients(); // opens a visit for each one
+            waitingLog.add(0, "+ queued " + count + " patient(s)");
             Ui.info(count + " patient(s) added to the waiting room.");
         });
         Button next = new Button("Call next patient");
