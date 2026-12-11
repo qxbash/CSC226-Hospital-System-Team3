@@ -1,11 +1,5 @@
 package visit_workflow;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import org.junit.jupiter.api.Test;
 
 import medical_action_tracking.EmergencyWaitingRoom;
@@ -15,6 +9,8 @@ import staff_assignment.StaffMember;
 import staff_assignment.StaffRoster;
 import medical_action_tracking.TreatmentHistory;
 import medical_action_tracking.TreatmentRecord;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 class VisitServiceTest {
 
@@ -171,6 +167,13 @@ class VisitServiceTest {
         assertThrows(IllegalArgumentException.class,
                 () -> service.recordCareAction(visit, "X-ray", "2026-09-27 09:05"));
         assertNull(history.undoLastAction());
+    }
+    // visit lookup ignores case like the rest of the patient lookups
+    @Test
+    void getOpenVisitIgnoresCase() {
+        VisitService service = new VisitService(new EmergencyWaitingRoom(), new StaffRoster());
+        Visit visit = service.createVisit(patient("P001", 2));
+        assertSame(visit, service.getOpenVisit("p001"));
     }
 }
 

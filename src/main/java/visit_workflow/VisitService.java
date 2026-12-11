@@ -41,7 +41,7 @@ public class VisitService {
         if (patientID == null || patientID.isBlank()) {
             throw new IllegalArgumentException("Patient ID cannot be null or blank");
         }
-        if (openVisits.containsKey(patientID)) {
+        if (openVisits.containsKey(key(patientID))) {
             throw new IllegalArgumentException("Patient already has an open visit: " + patientID);
         }
         if( waitingRoom.isQueued(patientID)) {
@@ -51,7 +51,7 @@ public class VisitService {
             throw new IllegalArgumentException("Invalid triage level: " + patient.getTriageLevel());
         }
         Visit visit = new Visit("V" + nextVisitId++, patientID, patient.getTriageLevel());
-        openVisits.put(patientID, visit);
+        openVisits.put(key(patientID), visit);
         return visit;
     }
 
@@ -66,7 +66,7 @@ public class VisitService {
         } catch (NoSuchElementException e) {
             return false; // nobody qualifies, nothing changed
         }
-        assignedStaff.put(visit.getPatientID(), staff);
+        assignedStaff.put(key(visit.getPatientID()), staff);
         visit.assignStaff(staff.getStaffId());
         visit.setStatus(VisitStatus.ASSIGNED);
         waitingRoom.removePatient(visit.getPatientID());
@@ -80,12 +80,12 @@ public class VisitService {
         if (visit == null || visit.getStatus() != VisitStatus.ASSIGNED) {
             return false;
         }
-        StaffMember staff = assignedStaff.remove(visit.getPatientID());
+        StaffMember staff = assignedStaff.remove(key(visit.getPatientID()));
         if (staff != null) {
             roster.release(staff);
         }
         visit.setStatus(VisitStatus.COMPLETE);
-        openVisits.remove(visit.getPatientID());
+        openVisits.remove(key(visit.getPatientID()));
         return true;
     }
 
@@ -103,7 +103,7 @@ public class VisitService {
 
     
     public Visit getOpenVisit(String patientID) {
-        return openVisits.get(patientID);
+        return openVisits.get(key(patientID));
     }
 
     private Seniority requiredSeniority(int triageLevel) {
@@ -120,9 +120,12 @@ public class VisitService {
     public List<Visit> getQueue(int triageLevel) {
         return waitingRoom.getQueueOrder().stream()
                 .filter(p -> p.getTriageLevel() == triageLevel)
-                .map(p -> openVisits.get(p.getPatientID()))
+                .map(p -> openVisits.get(key(p.getPatientID())))
                 .filter(v -> v != null && v.getStatus() == VisitStatus.WAITING)
                 .toList();
+    }
+    private static String key(String patientID) {
+        return patientID.toUpperCase();
     }
 }
 

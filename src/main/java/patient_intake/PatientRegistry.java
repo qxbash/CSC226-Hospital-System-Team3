@@ -52,16 +52,10 @@ public class PatientRegistry {
 
     public Patient getPatientByID(String patientID) {
         for (int i = 0; i < size; i++) {
-        
-         if (patientRegistry[i].getPatientID().equalsIgnoreCase(patientID)) {{
-            return patientRegistry[i]; 
-         }
-              // Returns the matching patient
+            // Returns the matching patient
+            if (patientRegistry[i].getPatientID().equalsIgnoreCase(patientID)) return patientRegistry[i];
         }
-    }
-    
-    return null; 
-        // COMPLETED: for and return the matching patient.
+        return null; // COMPLETED: for and return the matching patient.
     }
 
     /**
@@ -74,7 +68,7 @@ public class PatientRegistry {
     
     // Find patient by ID
     for (int i = 0; i < size; i++) {
-        if (patientRegistry[i].getPatientID().equals(patientID)) {
+        if (patientRegistry[i].getPatientID().equalsIgnoreCase(patientID)) {
             index = i;   
             break;      
         }
