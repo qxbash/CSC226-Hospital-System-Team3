@@ -72,6 +72,15 @@ public class StaffRoster {
         return total;
     }
 
+    // Every staff member, most senior tier first, each tier in its sorted order. Used when saving.
+    public java.util.List<StaffMember> getAllStaff() {
+        java.util.List<StaffMember> all = new java.util.ArrayList<>();
+        for (TreeSet<StaffMember> tier : tiers.descendingMap().values()) {
+            all.addAll(tier);
+        }
+        return all;
+    }
+
    // COMPLETED: Print each tier, most senior first, listing its staff in order.
     public void displayRoster() {
         for (Seniority level : tiers.descendingMap().keySet()) {

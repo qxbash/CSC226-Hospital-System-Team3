@@ -36,6 +36,13 @@ public class TreatmentHistory {
     }
 
     /**
+     * Every record, newest first, without changing the stack. Used when saving.
+     */
+    public java.util.List<TreatmentRecord> getRecords() {
+        return allRecords.toList();
+    }
+
+    /**
      * Return the complete log newest-first without changing the stack.
      */
     public String displayHistory() {
