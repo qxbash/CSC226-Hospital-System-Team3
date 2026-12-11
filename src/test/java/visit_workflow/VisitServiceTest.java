@@ -10,6 +10,8 @@ import staff_assignment.StaffRoster;
 import medical_action_tracking.TreatmentHistory;
 import medical_action_tracking.TreatmentRecord;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class VisitServiceTest {
@@ -174,6 +176,31 @@ class VisitServiceTest {
         VisitService service = new VisitService(new EmergencyWaitingRoom(), new StaffRoster());
         Visit visit = service.createVisit(patient("P001", 2));
         assertSame(visit, service.getOpenVisit("p001"));
+    }
+    // Repeated complete lowers workload only once
+    @Test
+    void secondCompleteChangesNothing() {
+        StaffRoster roster = new StaffRoster();
+        StaffMember nurse = new StaffMember("N1", "Nurse", Seniority.NURSE);
+        roster.addStaff(nurse);
+        VisitService service = new VisitService(new EmergencyWaitingRoom(), roster);
+        Visit visit = service.createVisit(patient("P001", 3));
+        assertTrue(service.assignStaff(visit));
+
+        assertTrue(service.completeVisit(visit));
+        assertFalse(service.completeVisit(visit));
+        assertEquals(0, nurse.getCaseLoad());
+        assertEquals(VisitStatus.COMPLETE, visit.getStatus());
+    }
+
+    // Two patients at the same level stay FIFO as visits
+    @Test
+    void sameLevelVisitsStayFifo() {
+        VisitService service = new VisitService(new EmergencyWaitingRoom(), new StaffRoster());
+        Visit first = service.createVisit(patient("FIRST", 2));
+        Visit second = service.createVisit(patient("SECOND", 2));
+
+        assertEquals(List.of(first, second), service.getQueue(2));
     }
 }
 
