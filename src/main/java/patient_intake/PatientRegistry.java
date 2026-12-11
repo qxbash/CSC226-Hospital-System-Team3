@@ -140,7 +140,6 @@ public class PatientRegistry {
         return false;   
         // COMPLETED (+5%): Replace the patient with the same ID.
     }
-    
     @Override
     public String toString() {
         StringBuilder result = new StringBuilder();
