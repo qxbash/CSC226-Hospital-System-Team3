@@ -2,14 +2,18 @@ package persistence;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
+import medical_action_tracking.EmergencyWaitingRoom;
 import patient_intake.Patient;
+import patient_intake.PatientRegistry;
 import staff_assignment.Seniority;
 import staff_assignment.StaffMember;
 
@@ -53,6 +57,53 @@ public class PersistenceService {
             }
         }
         return staff;
+    }
+
+    // Saves the waiting room to waiting_queue.csv (lane,position,patientID).
+    // lane is the triage level (1-4) and position is the patient's place in that lane (1 = called first),
+    // so the exact order can be rebuilt after a restart. Issue #14.
+    public static void saveWaitingQueue(String location, EmergencyWaitingRoom room) throws IOException {
+        Path path = Path.of(location);
+        if (path.getParent() != null) Files.createDirectories(path.getParent());
+        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(path, StandardCharsets.UTF_8))) {
+            out.println("lane,position,patientID");
+            int[] nextPosition = new int[5]; // index 1-4 = next position in each lane
+            for (Patient p : room.getQueueOrder()) { // already in call order: lane 1 first, oldest first
+                int lane = p.getTriageLevel();
+                nextPosition[lane]++;
+                out.println(lane + "," + nextPosition[lane] + "," + p.getPatientID());
+            }
+        }
+    }
+
+    // Rebuilds a waiting room from waiting_queue.csv. Patients are looked up in the registry by ID.
+    // Rows are sorted by lane, then position, before queueing, so the order comes from the file's
+    // numbers and not from the order of the lines or of patients.csv.
+    public static EmergencyWaitingRoom loadWaitingQueue(String location, PatientRegistry registry,
+                                                        List<String> warnings) throws IOException {
+        List<int[]> order = new ArrayList<>();       // {lane, position, row index}
+        List<String> ids = new ArrayList<>();
+        for (String[] c : readRows(location, 3, warnings)) {
+            try {
+                order.add(new int[] {Integer.parseInt(c[0]), Integer.parseInt(c[1]), ids.size()});
+                ids.add(c[2]);
+            } catch (NumberFormatException error) {
+                warnings.add(location + ": skipped " + c[2] + ", lane or position is not a whole number");
+            }
+        }
+        order.sort(Comparator.comparingInt((int[] r) -> r[0]).thenComparingInt(r -> r[1]));
+
+        EmergencyWaitingRoom room = new EmergencyWaitingRoom();
+        for (int[] row : order) {
+            String id = ids.get(row[2]);
+            Patient p = registry.getPatientByID(id);
+            if (p == null) {
+                warnings.add(location + ": skipped " + id + ", no patient with that ID");
+            } else if (!room.addPatient(p)) {
+                warnings.add(location + ": skipped " + id + ", already queued or bad triage level");
+            }
+        }
+        return room;
     }
 
     // Reads a CSV file into rows of trimmed values.
