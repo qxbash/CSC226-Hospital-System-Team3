@@ -18,7 +18,7 @@ public class EfficiencyTester {
     public Patient linearSearch(Patient[] patients, String pid) {
         for (int i =0; i < patients.length; i ++) { 
 
-            if (patients[i].getPatientID().equals(pid)) { // .equals is needed for strings
+            if (patients[i].getPatientID().equalsIgnoreCase(pid)) { // .equals is needed for strings
                 
                 return patients[i];
             }
@@ -48,9 +48,9 @@ public class EfficiencyTester {
             String middlePatientID = patients[middle].getPatientID(); 
 
             // Compare the patient IDs
-            if (middlePatientID.equals(pid)) { // <-- Paitient ID
+            if (middlePatientID.equalsIgnoreCase(pid)) { // <-- Paitient ID
                 return patients[middle]; // Found! Return this patient.
-            } else if (pid.compareTo(middlePatientID) < 0) {
+            } else if (pid.compareToIgnoreCase(middlePatientID) < 0) {
                 highest = middle - 1; // smaller, so it searches left half
             } else {
                 lowest = middle + 1; // bigger, so it searches right half

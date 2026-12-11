@@ -43,7 +43,7 @@ public class EmergencyWaitingRoom {
     }   
     // return true if a patient with this ID is in any lanes
     public boolean isQueued(String patientId) {
-    return getQueueOrder().stream().anyMatch(p -> p.getPatientID().equals(patientId));
+    return getQueueOrder().stream().anyMatch(p -> p.getPatientID().equalsIgnoreCase(patientId));
 }
 
     public boolean removePatient(String patientID) {
@@ -58,7 +58,7 @@ public class EmergencyWaitingRoom {
 
     private boolean removePatientFromLane(LinkedQueue<Patient> lane, String patientID) {
         for (Patient patient : lane.toList()) {
-            if (patientID.equals(patient.getPatientID())) {
+            if (patientID.equalsIgnoreCase(patient.getPatientID())) {
                 return lane.remove(patient);
             }
         }

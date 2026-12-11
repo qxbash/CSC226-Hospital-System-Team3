@@ -51,6 +51,13 @@ class SearchAlgorithmTests {
         assertNull(result, "Binary search should return null when the identifier is not present.");
     }
 
+        @Test
+    void testSearchesIgnoreCase() {
+        Patient[] patients = buildSortedPatients();
+        assertNotNull(tester.linearSearch(patients, "p00004"), "Linear search should find p00004 as P00004.");
+        assertNotNull(tester.binarySearch(patients, "p00005"), "Binary search should find p00005 as P00005.");
+    }
+    
     @Test
     void testLogNSearchFindsExistingPatient() {
         Patient[] patients = buildSortedPatients();

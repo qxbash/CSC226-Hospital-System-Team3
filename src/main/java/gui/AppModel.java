@@ -18,6 +18,8 @@ import persistence.PersistenceService;
 import staff_assignment.StaffMember;
 import staff_assignment.StaffRoster;
 import triage_efficiency.EfficiencyTester;
+import visit_workflow.Visit;
+import visit_workflow.VisitService;
 
 /** The data shared by every screen. Screens register a listener to redraw when it changes. */
 public class AppModel {
@@ -53,6 +55,8 @@ public class AppModel {
     private final StaffRoster roster = new StaffRoster();
     private final EfficiencyTester tester = new EfficiencyTester();
     private HospitalGraph graph = new HospitalGraph();
+    // Shares the same waiting room, roster and history, so visits show up on every screen
+    private final VisitService visitService = new VisitService(waitingRoom, roster, history);
 
     // ---- observable views shared by more than one screen ----
     private final ObservableList<Patient> patientData = FXCollections.observableArrayList();
@@ -67,6 +71,7 @@ public class AppModel {
     public StaffRoster roster() { return roster; }
     public EfficiencyTester tester() { return tester; }
     public HospitalGraph graph() { return graph; }
+    public VisitService visitService() { return visitService; }
     public ObservableList<Patient> patientData() { return patientData; }
     public ObservableList<StaffMember> staffData() { return staffData; }
 
@@ -150,6 +155,23 @@ public class AppModel {
     public void addPatient(Patient p) {
         registry.addPatient(p);
         refreshPatients();
+    }
+
+    /**
+     * Registers a new patient and opens a WAITING visit for them through VisitService,
+     * which also puts them in the waiting room.
+     * Throws IllegalArgumentException (and changes nothing) on a duplicate ID or bad triage level.
+     */
+    public Visit registerPatient(Patient p) {
+        registry.addPatient(p);                        // duplicate ID throws here, before anything changes
+        try {
+            Visit visit = visitService.createVisit(p); // queues the patient in the waiting room
+            refreshPatients();
+            return visit;
+        } catch (IllegalArgumentException ex) {
+            registry.removePatient(p.getPatientID());  // undo the registration so nothing changes
+            throw ex;
+        }
     }
 
     /** Puts a patient in the waiting room. Returns false if already queued or the triage level is invalid. */

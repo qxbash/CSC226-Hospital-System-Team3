@@ -10,7 +10,6 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -25,6 +24,7 @@ import javafx.scene.layout.VBox;
 
 import medical_action_tracking.EmergencyWaitingRoom;
 import patient_intake.Patient;
+import visit_workflow.Visit;
 
 /** "Patient" tab: patient registry, intake form, search and the ER waiting room. */
 public class IntakePanel extends HBox {
@@ -78,8 +78,6 @@ public class IntakePanel extends HBox {
         age.setPrefWidth(60);
         Spinner<Integer> triage = new Spinner<>(1, 4, 3);
         triage.setPrefWidth(70);
-        CheckBox autoQueue = new CheckBox("Add to waiting room");
-        autoQueue.setSelected(true);
         Button add = new Button("Add patient");
         add.setOnAction(e -> {
             try {
@@ -91,8 +89,10 @@ public class IntakePanel extends HBox {
                 Patient p = new Patient(id.getText().trim(), first.getText().trim(), last.getText().trim(),
                         ageValue, complaint.getText().trim(), triage.getValue(),
                         "Waiting", "Unassigned", LocalDateTime.now().getHour(), insurance.getText().trim());
-                model.addPatient(p); // rejects duplicate IDs
-                if (autoQueue.isSelected()) queue(p);
+                // registers the patient and opens a WAITING visit (rejects duplicate IDs)
+                Visit visit = model.registerPatient(p);
+                waitingLog.add(0, "+ " + visit.getVisitID() + " opened for " + p.getPatientID()
+                        + " (level " + p.getTriageLevel() + ")");
                 for (TextField f : fields) f.clear();
             } catch (NumberFormatException ex) {
                 Ui.error("Age must be a whole number.");
@@ -101,7 +101,7 @@ public class IntakePanel extends HBox {
             }
         });
         return new FlowPane(6, 6, id, first, last, age, complaint, insurance,
-                new Label("Triage"), triage, autoQueue, add);
+                new Label("Triage"), triage, add);
     }
 
     // ---- search + Load CSV ----
@@ -116,7 +116,7 @@ public class IntakePanel extends HBox {
             Patient found;
             if (method.getValue().startsWith("Binary")) {
                 Patient[] sorted = arr.clone(); // binary search needs sorted IDs
-                Arrays.sort(sorted, Comparator.comparing(Patient::getPatientID));
+                Arrays.sort(sorted, Comparator.comparing(Patient::getPatientID, String.CASE_INSENSITIVE_ORDER));
                 found = model.tester().binarySearch(sorted, key);
             } else {
                 found = model.tester().linearSearch(arr, key);
