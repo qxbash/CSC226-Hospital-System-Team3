@@ -12,6 +12,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+import medical_action_tracking.TreatmentRecord;
 import visit_workflow.Visit;
 
 /**
@@ -22,7 +23,7 @@ public class VisitPanel extends VBox {
 
     private final AppModel model;
     private final ObservableList<Visit> waitingData = FXCollections.observableArrayList();
-    private final ObservableList<String> historyData = FXCollections.observableArrayList();
+    private final ObservableList<TreatmentRecord> historyData = FXCollections.observableArrayList();
     private final Label visitInfo = new Label("No visit selected.");
     private Visit current; // the visit the buttons act on
 
@@ -103,7 +104,7 @@ public class VisitPanel extends VBox {
             if (v != null) select(v);
         });
 
-        ListView<String> historyList = new ListView<>(historyData);
+        ListView<TreatmentRecord> historyList = new ListView<>(historyData);
 
         getChildren().addAll(
                 new HBox(6, pid, search), visitInfo,
@@ -140,9 +141,7 @@ public class VisitPanel extends VBox {
 
     private void refresh() {
         waitingData.setAll(model.waitingVisits());
-        String s = model.history().displayHistory();    // "[a, b, c]" newest first
-        String inner = s.substring(1, s.length() - 1);
-        historyData.setAll(inner.isEmpty() ? new String[0] : inner.split(", "));
+        historyData.setAll(model.history().getRecords()); // newest first, straight from the stack
         showCurrent();
     }
 }
