@@ -72,6 +72,24 @@ public class StaffRoster {
         return total;
     }
 
+    // How many staff members are busy (workload above 0). Used by the Dashboard.
+    public int countBusy() {
+        int busy = 0;
+        for (TreeSet<StaffMember> tier : tiers.values()) {
+            for (StaffMember member : tier) {
+                if (member.getCaseLoad() > 0) {
+                    busy++;
+                }
+            }
+        }
+        return busy;
+    }
+
+    // How many staff members are free (workload of 0). Used by the Dashboard.
+    public int countFree() {
+        return size() - countBusy();
+    }
+
     // Every staff member, most senior tier first, each tier in its sorted order. Used when saving.
     public java.util.List<StaffMember> getAllStaff() {
         java.util.List<StaffMember> all = new java.util.ArrayList<>();

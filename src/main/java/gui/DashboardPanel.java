@@ -18,7 +18,9 @@ import staff_assignment.StaffMember;
 
 
 /**
- * "Dashboard" tab: hospital-wide counts and the staff roster.
+ * "Dashboard" tab: hospital-wide counts, waiting patients per triage level,
+ * free/busy staff and the staff roster. Every count is read from the model classes
+ * (EmergencyWaitingRoom, StaffRoster), never counted here.
  * Staff are only assigned and released through visits (Visit tab -> VisitService),
  * so this tab never calls roster.assign/assignTreatment/release directly.
  */
@@ -29,6 +31,9 @@ public class DashboardPanel extends VBox {
     private final Label waitingStat = new Label();
     private final Label staffStat = new Label();
     private final Label mapStat = new Label();
+    private final Label[] levelStats = { new Label(), new Label(), new Label(), new Label() }; // levels 1-4
+    private final Label freeStat = new Label();
+    private final Label busyStat = new Label();
     private final TableView<StaffMember> staffTable;
 
     public DashboardPanel(AppModel model) {
@@ -37,6 +42,9 @@ public class DashboardPanel extends VBox {
 
         HBox stats = new HBox(12, card(patientsStat, "accent-aqua"), card(waitingStat, "accent-orange"),
                 card(staffStat, "accent-blue"), card(mapStat, "accent-green"));
+        HBox levels = new HBox(12, card(levelStats[0], "accent-red"), card(levelStats[1], "accent-orange"),
+                card(levelStats[2], "accent-yellow"), card(levelStats[3], "accent-green"));
+        HBox staffLoad = new HBox(12, card(freeStat, "accent-aqua"), card(busyStat, "accent-purple"));
 
         staffTable = new TableView<>(model.staffData());
         staffTable.getColumns().add(Ui.strCol("Staff ID", StaffMember::getStaffId));
@@ -68,6 +76,8 @@ public class DashboardPanel extends VBox {
 
         getChildren().addAll(
                 Ui.title("Overview"), stats,
+                Ui.title("Waiting by triage level"), levels,
+                Ui.title("Staff availability"), staffLoad,
                 Ui.title("Staff roster"), staffTable,
                 new FlowPane(6, 6, sid, sname, slevel, addStaff),
                 Ui.hint("Staff are assigned and released from the Visit tab."));
@@ -91,6 +101,11 @@ public class DashboardPanel extends VBox {
         waitingStat.setText("Waiting: " + model.waitingRoom().size());
         staffStat.setText("Staff: " + model.roster().size());
         mapStat.setText("Map: " + model.graph().locationCount() + " locations");
+        for (int level = 1; level <= 4; level++) {
+            levelStats[level - 1].setText("Level " + level + ": " + model.waitingRoom().countAtLevel(level));
+        }
+        freeStat.setText("Free staff: " + model.roster().countFree());
+        busyStat.setText("Busy staff: " + model.roster().countBusy());
         staffTable.refresh();
     }
 }

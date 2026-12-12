@@ -141,29 +141,41 @@ public class IntakePanel extends HBox {
     }
 
     // ---- waiting room ----
+    // Every button here goes through VisitService, so the waiting room and visit statuses always agree.
     private VBox buildWaitingRoom() {
         Button toRoom = new Button("Send selected");
         toRoom.setOnAction(e -> {
             Patient p = patientTable.getSelectionModel().getSelectedItem();
             if (p == null) { Ui.info("Select a patient first."); return; }
-            if (model.isQueued(p.getPatientID())) { Ui.info(p.getPatientID() + " is already in the waiting room."); return; }
-            if (!queue(p)) Ui.error("Invalid triage level (must be 1-4).");
+            try {
+                Visit visit = model.openVisit(p); // opens a WAITING visit, which queues the patient
+                waitingLog.add(0, "+ " + visit.getVisitID() + " opened for " + p.getPatientID()
+                        + " (level " + p.getTriageLevel() + ")");
+            } catch (IllegalArgumentException ex) {
+                Ui.info(ex.getMessage()); // already waiting, already has an open visit, or bad triage level
+            }
         });
         Button allToRoom = new Button("Send all");
         allToRoom.setOnAction(e -> {
-             int count = model.queueAllPatients(); // opens a visit for each one
+            int count = model.queueAllPatients(); // opens a visit for each one
             waitingLog.add(0, "+ queued " + count + " patient(s)");
             Ui.info(count + " patient(s) added to the waiting room.");
         });
         Button next = Ui.button("Call next patient", "btn-success");
         next.setOnAction(e -> {
-            Patient p = model.callNextPatient();
-            if (p == null) {
+            if (model.waitingVisits().isEmpty()) {
                 waitingLog.add(0, "Waiting room is empty.");
-            } else {
-                waitingLog.add(0, "> serving " + p.getPatientID() + " " + p.getFirstName() + " "
-                        + p.getLastName() + " (level " + p.getTriageLevel() + ")");
+                return;
             }
+            Visit visit = model.assignNextWaiting(); // assigns staff, which takes them out of the waiting room
+            if (visit == null) {
+                Ui.warn("No staff member is free to take the next patient.");
+                return;
+            }
+            Patient p = model.registry().getPatientByID(visit.getPatientID());
+            String name = p == null ? "" : " " + p.getFirstName() + " " + p.getLastName();
+            waitingLog.add(0, "> " + visit.getVisitID() + ": " + visit.getPatientID() + name
+                    + " (level " + visit.getTriageLevel() + ") assigned to " + visit.getAssignedStaffID());
         });
         ListView<String> queueView = new ListView<>(queueData);
         ListView<String> logView = new ListView<>(waitingLog);
@@ -173,13 +185,6 @@ public class IntakePanel extends HBox {
         VBox.setVgrow(queueView, Priority.ALWAYS);
         right.setPrefWidth(360);
         return right;
-    }
-
-    /** Queues a patient and logs it. Returns false if already queued or the triage level is invalid. */
-    private boolean queue(Patient p) {
-        if (!model.tryQueue(p)) return false;
-        waitingLog.add(0, "+ queued " + p.getPatientID() + " (level " + p.getTriageLevel() + ")");
-        return true;
     }
 
     /** Shows the waiting room in the exact order patients will be called. */
