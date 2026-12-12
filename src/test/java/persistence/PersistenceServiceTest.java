@@ -16,6 +16,11 @@ import patient_intake.Patient;
 import patient_intake.PatientRegistry;
 import staff_assignment.Seniority;
 import staff_assignment.StaffMember;
+import medical_action_tracking.TreatmentHistory;
+import navigation.HospitalGraph;
+import staff_assignment.StaffRoster;
+import visit_workflow.Visit;
+import visit_workflow.VisitService;
 
 // Tests for loading patients.csv and staff.csv.
 // Each test writes its own small CSV into a temporary folder, so the real data files are never touched.
@@ -422,5 +427,56 @@ class PersistenceServiceTest {
         assertEquals(List.of("A"), callOrder(room));
         assertEquals(1, warnings.size());
         assertTrue(warnings.get(0).contains("GHOST"));
+    }
+
+    // ---------------------------------------------------------------
+    // saveAll (issue #46)
+    // ---------------------------------------------------------------
+
+    // saves a small system and checks each kind of data is in its own file
+    @Test
+    void saveAllWritesEachKindOfDataToItsOwnFile() throws IOException {
+        HospitalGraph graph = new HospitalGraph();
+        graph.addConnection("Entrance", "Triage", 3);
+        PatientRegistry registry = new PatientRegistry();
+        EmergencyWaitingRoom room = new EmergencyWaitingRoom();
+        StaffRoster roster = new StaffRoster();
+        roster.addStaff(new StaffMember("R1", "Resident", Seniority.RESIDENT));
+        TreatmentHistory history = new TreatmentHistory();
+        VisitService visits = new VisitService(room, roster, history);
+
+        Patient p1 = queuePatient("P1", 2);
+        Patient p2 = queuePatient("P2", 3);
+        registry.addPatient(p1);
+        registry.addPatient(p2);
+        Visit v1 = visits.createVisit(p1);
+        visits.createVisit(p2);
+        visits.assignStaff(v1);
+        visits.recordCareAction(v1, "X-ray", "2026-12-11 09:05");
+
+        String folder = tempDir.resolve("save").toString();
+        PersistenceService.saveAll(folder, graph, registry, visits, room, roster, history);
+
+        assertEquals(List.of("from,to,weight", "Entrance,Triage,3"), Files.readAllLines(Path.of(folder, "graph.csv")));
+        assertEquals(List.of("visitID,patientID,triageLevel,status,assignedStaffID", "V1,P1,2,ASSIGNED,R1", "V2,P2,3,WAITING,"),
+                Files.readAllLines(Path.of(folder, "visits.csv")));
+        assertEquals(List.of("lane,position,patientID", "3,1,P2"), Files.readAllLines(Path.of(folder, "waiting_queue.csv")));
+        assertEquals(List.of("staffId,name,seniority,caseLoad", "R1,Resident,RESIDENT,1"), Files.readAllLines(Path.of(folder, "staff.csv")));
+        assertEquals(List.of("patientID,treatment,timestamp,performedBy,visitID", "P1,X-ray,2026-12-11 09:05,R1,V1"),
+                Files.readAllLines(Path.of(folder, "treatment_history.csv")));
+        assertEquals(3, Files.readAllLines(Path.of(folder, "patients.csv")).size()); // header + 2 patients
+    }
+
+    // files are written to a temp file first, and no temp files are left behind
+    @Test
+    void saveAllLeavesNoTempFiles() throws IOException {
+        String folder = tempDir.resolve("save").toString();
+        PersistenceService.saveAll(folder, new HospitalGraph(), new PatientRegistry(),
+                new VisitService(new EmergencyWaitingRoom(), new StaffRoster()),
+                new EmergencyWaitingRoom(), new StaffRoster(), new TreatmentHistory());
+
+        try (var files = Files.list(Path.of(folder))) {
+            assertEquals(0, files.filter(f -> f.toString().endsWith(".tmp")).count());
+        }
     }
 }
