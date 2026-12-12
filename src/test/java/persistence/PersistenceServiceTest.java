@@ -12,10 +12,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import medical_action_tracking.EmergencyWaitingRoom;
+import medical_action_tracking.TreatmentHistory;
+import navigation.GraphLoader;
+import navigation.HospitalGraph;
 import patient_intake.Patient;
 import patient_intake.PatientRegistry;
 import staff_assignment.Seniority;
 import staff_assignment.StaffMember;
+import staff_assignment.StaffRoster;
+import visit_workflow.Visit;
+import visit_workflow.VisitService;
 
 // Tests for loading patients.csv and staff.csv.
 // Each test writes its own small CSV into a temporary folder, so the real data files are never touched.
@@ -422,5 +428,221 @@ class PersistenceServiceTest {
         assertEquals(List.of("A"), callOrder(room));
         assertEquals(1, warnings.size());
         assertTrue(warnings.get(0).contains("GHOST"));
+    }
+
+    // ---------------------------------------------------------------
+    // saveAll (issue #46)
+    // ---------------------------------------------------------------
+
+    // A small hospital with every kind of state filled in:
+    //   V1 = P1 (level 2) ASSIGNED to R1 with two care actions
+    //   V2 = P2 (level 3) COMPLETE (was N1)
+    //   V3 = P3 (level 2), V4 = P4 (level 1), V5 = P5 (level 2) still WAITING
+    private HospitalGraph graph;
+    private PatientRegistry registry;
+    private EmergencyWaitingRoom room;
+    private StaffRoster roster;
+    private TreatmentHistory history;
+    private VisitService visits;
+
+    private void buildHospital() {
+        graph = new HospitalGraph();
+        graph.addConnection("Entrance", "Registration", 3);
+        graph.addConnection("Entrance", "WaitingRoom", 6);
+        graph.addConnection("Registration", "WaitingRoom", 2);
+
+        registry = new PatientRegistry();
+        room = new EmergencyWaitingRoom();
+        roster = new StaffRoster();
+        history = new TreatmentHistory();
+        visits = new VisitService(room, roster, history);
+
+        roster.addStaff(new StaffMember("R1", "Riley Park", Seniority.RESIDENT));
+        roster.addStaff(new StaffMember("N1", "Pat Lee", Seniority.NURSE));
+        roster.addStaff(new StaffMember("A1", "Dana Fox", Seniority.ATTENDING));
+
+        Patient p1 = queuePatient("P1", 2), p2 = queuePatient("P2", 3), p3 = queuePatient("P3", 2);
+        Patient p4 = queuePatient("P4", 1), p5 = queuePatient("P5", 2);
+        for (Patient p : List.of(p1, p2, p3, p4, p5)) registry.addPatient(p);
+
+        Visit v1 = visits.createVisit(p1);
+        Visit v2 = visits.createVisit(p2);
+        visits.createVisit(p3);
+        visits.createVisit(p4);
+        visits.createVisit(p5);
+
+        assertTrue(visits.assignStaff(v1));                 // R1, load 1
+        visits.recordCareAction(v1, "X-ray", "2026-12-01 08:00");
+        visits.recordCareAction(v1, "Splint", "2026-12-01 08:30");
+        assertTrue(visits.assignStaff(v2));                 // N1, load 1
+        assertTrue(visits.completeVisit(v2));               // N1 back to load 0
+    }
+
+    private Path saveHospital() throws IOException {
+        buildHospital();
+        Path folder = tempDir.resolve("save");
+        PersistenceService.saveAll(folder.toString(), graph, registry, visits, room, roster, history);
+        return folder;
+    }
+
+    private List<String> savedLines(Path folder, String file) throws IOException {
+        return Files.readAllLines(folder.resolve(file));
+    }
+
+    @Test
+    void saveAllWritesEachKindOfDataToItsOwnFile() throws IOException {
+        Path folder = saveHospital();
+
+        for (String file : List.of("graph.csv", "patients.csv", "visits.csv", "waiting_queue.csv",
+                "staff.csv", "assignments.csv", "treatment_history.csv")) {
+            assertTrue(Files.isRegularFile(folder.resolve(file)), file + " should be saved");
+        }
+    }
+
+    @Test
+    void saveAllLeavesNoTempFilesBehind() throws IOException {
+        Path folder = saveHospital();
+
+        try (var files = Files.list(folder)) {
+            assertTrue(files.noneMatch(f -> f.toString().endsWith(".tmp")));
+        }
+    }
+
+    @Test
+    void saveAllCreatesMissingFolders() throws IOException {
+        buildHospital();
+        Path folder = tempDir.resolve("a").resolve("b");
+
+        PersistenceService.saveAll(folder.toString(), graph, registry, visits, room, roster, history);
+
+        assertTrue(Files.isRegularFile(folder.resolve("visits.csv")));
+    }
+
+    @Test
+    void saveAllReplacesAnOlderSave() throws IOException {
+        Path folder = saveHospital();
+        Files.writeString(folder.resolve("assignments.csv"), "old junk that should disappear");
+
+        PersistenceService.saveAll(folder.toString(), graph, registry, visits, room, roster, history);
+
+        assertEquals(List.of("visitID,patientID,staffId", "V1,P1,R1"), savedLines(folder, "assignments.csv"));
+    }
+
+    @Test
+    void saveAllWritesEachConnectionOnceAndGraphLoaderCanReadIt() throws IOException {
+        Path folder = saveHospital();
+
+        assertEquals(List.of("from,to,weight",
+                        "Entrance,Registration,3", "Entrance,WaitingRoom,6", "Registration,WaitingRoom,2"),
+                savedLines(folder, "graph.csv"));
+
+        List<String> warnings = new ArrayList<>();
+        HospitalGraph reloaded = GraphLoader.load(folder.resolve("graph.csv").toString(), warnings);
+        assertEquals(3, reloaded.locationCount());
+        assertEquals(3, reloaded.connectionCount());
+        assertTrue(warnings.isEmpty(), warnings.toString());
+    }
+
+    @Test
+    void saveAllWritesPatientsThatLoadPatientsCanReadBack() throws IOException {
+        Path folder = saveHospital();
+
+        List<String> warnings = new ArrayList<>();
+        List<Patient> reloaded = PersistenceService.loadPatients(folder.resolve("patients.csv").toString(), warnings);
+
+        assertEquals(5, reloaded.size());
+        assertEquals("P1", reloaded.get(0).getPatientID());
+        assertEquals("Test", reloaded.get(0).getFirstName());
+        assertEquals("Patient", reloaded.get(0).getLastName());
+        assertEquals(2, reloaded.get(0).getTriageLevel());
+        assertTrue(warnings.isEmpty(), warnings.toString());
+    }
+
+    @Test
+    void saveAllWritesEveryVisitWithItsStatusAndStaff() throws IOException {
+        Path folder = saveHospital();
+
+        assertEquals(List.of("visitID,patientID,triageLevel,status,assignedStaffID",
+                "V1,P1,2,ASSIGNED,R1",
+                "V2,P2,3,COMPLETE,N1",
+                "V3,P3,2,WAITING,",
+                "V4,P4,1,WAITING,",
+                "V5,P5,2,WAITING,"), savedLines(folder, "visits.csv"));
+    }
+
+    @Test
+    void saveAllWritesQueueFrontToBackForEachLevel() throws IOException {
+        Path folder = saveHospital();
+
+        // P1 and P2 left the queue when staff were assigned; lane 2 is still P3 then P5
+        assertEquals(List.of("lane,position,patientID", "1,1,P4", "2,1,P3", "2,2,P5"),
+                savedLines(folder, "waiting_queue.csv"));
+
+        List<String> warnings = new ArrayList<>();
+        EmergencyWaitingRoom reloaded = PersistenceService.loadWaitingQueue(
+                folder.resolve("waiting_queue.csv").toString(), registry, warnings);
+        assertEquals(callOrder(room), callOrder(reloaded));
+    }
+
+    @Test
+    void saveAllWritesStaffWithCurrentWorkloads() throws IOException {
+        Path folder = saveHospital();
+
+        assertEquals(List.of("staffId,name,seniority,caseLoad",
+                "A1,Dana Fox,ATTENDING,0",
+                "R1,Riley Park,RESIDENT,1",
+                "N1,Pat Lee,NURSE,0"), savedLines(folder, "staff.csv"));
+
+        List<String> warnings = new ArrayList<>();
+        assertEquals(3, PersistenceService.loadStaff(folder.resolve("staff.csv").toString(), warnings).size());
+        assertTrue(warnings.isEmpty(), warnings.toString());
+    }
+
+    @Test
+    void saveAllWritesOnlyOpenAssignments() throws IOException {
+        Path folder = saveHospital();
+
+        // V2 is COMPLETE, so it is no longer an assignment
+        assertEquals(List.of("visitID,patientID,staffId", "V1,P1,R1"), savedLines(folder, "assignments.csv"));
+    }
+
+    @Test
+    void saveAllWritesCareHistoryOldestFirst() throws IOException {
+        Path folder = saveHospital();
+
+        assertEquals(List.of("patientID,treatment,timestamp,performedBy,visitID",
+                "P1,X-ray,2026-12-01 08:00,R1,V1",
+                "P1,Splint,2026-12-01 08:30,R1,V1"), savedLines(folder, "treatment_history.csv"));
+    }
+
+    @Test
+    void saveAllDoesNotChangeTheLiveData() throws IOException {
+        saveHospital();
+        List<String> orderBefore = callOrder(room);
+        String historyBefore = history.displayHistory();
+
+        PersistenceService.saveAll(tempDir.resolve("again").toString(), graph, registry, visits, room, roster, history);
+
+        assertEquals(orderBefore, callOrder(room));
+        assertEquals(historyBefore, history.displayHistory());
+        assertEquals(5, registry.getPatientRegistry().length);
+    }
+
+    @Test
+    void saveAllReplacesCommasInsideValuesSoRowsStayValid() throws IOException {
+        buildHospital();
+        Patient odd = new Patient("P9", "Ann", "Lee, Jr", 50, "Cough, fever", 4, "Waiting", "ER-9", 9, "INS-9");
+        registry.addPatient(odd);
+        Path folder = tempDir.resolve("save");
+
+        PersistenceService.saveAll(folder.toString(), graph, registry, visits, room, roster, history);
+
+        List<String> warnings = new ArrayList<>();
+        List<Patient> reloaded = PersistenceService.loadPatients(folder.resolve("patients.csv").toString(), warnings);
+        Patient p9 = reloaded.get(reloaded.size() - 1);
+        assertEquals("P9", p9.getPatientID());
+        assertEquals("Cough  fever", p9.getChiefComplaint());
+        assertEquals("INS-9", p9.getInsuranceID());
+        assertTrue(warnings.isEmpty(), warnings.toString());
     }
 }
