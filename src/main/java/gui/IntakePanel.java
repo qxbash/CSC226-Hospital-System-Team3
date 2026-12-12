@@ -47,7 +47,10 @@ public class IntakePanel extends HBox {
         patientTable.getColumns().add(Ui.intCol("Age", p -> p.getAge()));
         patientTable.getColumns().add(Ui.strCol("Complaint", p -> p.getChiefComplaint()));
         patientTable.getColumns().add(Ui.intCol("Triage", p -> p.getTriageLevel()));
-        patientTable.getColumns().add(Ui.strCol("Stage", p -> p.getCurrentStage()));
+        patientTable.getColumns().add(Ui.strCol("Visit", p -> {
+            Visit v = model.findOpenVisit(p.getPatientID());
+            return v == null ? "No open visit" : v.getVisitID() + " " + v.getStatus();
+        }));
         patientTable.getColumns().add(Ui.strCol("Room", p -> p.getAssignedRoom()));
         patientTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
@@ -189,6 +192,7 @@ public class IntakePanel extends HBox {
 
     /** Shows the waiting room in the exact order patients will be called. */
     private void refreshQueue() {
+        patientTable.refresh();
         EmergencyWaitingRoom room = model.waitingRoom();
         List<Patient> order = room.getQueueOrder();
         List<String> rows = new ArrayList<>();
