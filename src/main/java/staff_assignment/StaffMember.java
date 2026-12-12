@@ -13,6 +13,15 @@ public class StaffMember implements Comparable<StaffMember> {
         this.caseLoad = 0;
     }
 
+    // Used when reloading a save: brings back the workload the staff member had when saved.
+    public StaffMember(String staffId, String name, Seniority seniority, int caseLoad) {
+        this(staffId, name, seniority);
+        if (caseLoad < 0) {
+            throw new IllegalArgumentException("caseLoad cannot be negative: " + caseLoad);
+        }
+        this.caseLoad = caseLoad;
+    }
+
     public String getStaffId() {
         return staffId;
     }

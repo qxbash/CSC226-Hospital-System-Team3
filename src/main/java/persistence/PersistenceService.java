@@ -11,12 +11,15 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import medical_action_tracking.EmergencyWaitingRoom;
 import medical_action_tracking.TreatmentHistory;
 import medical_action_tracking.TreatmentRecord;
+import navigation.GraphLoader;
 import navigation.HospitalGraph;
 import patient_intake.Patient;
 import patient_intake.PatientRegistry;
@@ -27,7 +30,8 @@ import visit_workflow.Visit;
 import visit_workflow.VisitService;
 import visit_workflow.VisitStatus;
 
-// Reads the sample patients and staff CSV files so the GUI doesn't have to, and saves all state (saveAll).
+// Reads the sample patients and staff CSV files so the GUI doesn't have to, saves all state (saveAll)
+// and loads a save back into a brand-new set of objects (loadAll).
 // Bad lines are skipped and described in the warnings list instead of stopping the load.
 public class PersistenceService {
 
@@ -58,13 +62,28 @@ public class PersistenceService {
     public static List<StaffMember> loadStaff(String location, List<String> warnings) throws IOException {
         List<StaffMember> staff = new ArrayList<>();
         for (String[] c : readRows(location, 3, warnings)) {
+            Seniority level;
             try {
                 // valueOf turns the text "NURSE" into Seniority.NURSE
-                Seniority level = Seniority.valueOf(c[2].toUpperCase());
-                staff.add(new StaffMember(c[0], c[1], level));
+                level = Seniority.valueOf(c[2].toUpperCase());
             } catch (IllegalArgumentException error) {
                 warnings.add(location + ": skipped " + c[0] + ", unknown seniority \"" + c[2] + "\"");
+                continue;
             }
+            // caseLoad is optional (0 if missing); a save uses it to bring back each workload (issue #47)
+            int load = 0;
+            if (c.length > 3 && !c[3].isEmpty()) {
+                try {
+                    load = Integer.parseInt(c[3]);
+                } catch (NumberFormatException error) {
+                    load = -1;
+                }
+                if (load < 0) {
+                    warnings.add(location + ": skipped " + c[0] + ", caseLoad \"" + c[3] + "\" is not a whole number of 0 or more");
+                    continue;
+                }
+            }
+            staff.add(new StaffMember(c[0], c[1], level, load));
         }
         return staff;
     }
@@ -221,6 +240,137 @@ public class PersistenceService {
                     + csv(r.getPerformedBy()) + "," + csv(r.getVisitID()));
         }
         writeSafely(file, lines);
+    }
+
+    // =====================================================================
+    // Reload all state (issue #47)
+    // =====================================================================
+
+    // Everything loadAll rebuilds, all brand-new objects wired together the same way the app wires them
+    // (visits share the waiting room, roster and history). warnings lists every row that was skipped.
+    public record LoadedState(HospitalGraph graph, PatientRegistry registry, EmergencyWaitingRoom room,
+                              StaffRoster roster, TreatmentHistory history, VisitService visits,
+                              List<String> warnings) { }
+
+    // Loads every file saveAll wrote in folder into new objects.
+    // Bad rows are skipped and described in warnings instead of stopping the load.
+    // Throws IOException if one of the files is missing or can't be read.
+    public static LoadedState loadAll(String folder) throws IOException {
+        Path dir = Path.of(folder);
+        List<String> warnings = new ArrayList<>();
+
+        HospitalGraph graph = GraphLoader.load(dir.resolve(GRAPH_FILE).toString(), warnings);
+
+        PatientRegistry registry = new PatientRegistry();
+        for (Patient p : loadPatients(dir.resolve(PATIENTS_FILE).toString(), warnings)) {
+            try {
+                registry.addPatient(p);
+            } catch (IllegalArgumentException error) {
+                warnings.add(dir.resolve(PATIENTS_FILE) + ": skipped " + p.getPatientID() + ", " + error.getMessage());
+            }
+        }
+
+        StaffRoster roster = new StaffRoster();
+        for (StaffMember m : loadStaff(dir.resolve(STAFF_FILE).toString(), warnings)) {
+            try {
+                roster.addStaff(m); // workload comes back with the caseLoad column
+            } catch (IllegalArgumentException error) {
+                warnings.add(dir.resolve(STAFF_FILE) + ": skipped " + m.getStaffId() + ", " + error.getMessage());
+            }
+        }
+
+        EmergencyWaitingRoom room = loadWaitingQueue(dir.resolve(QUEUE_FILE).toString(), registry, warnings);
+        TreatmentHistory history = loadHistory(dir.resolve(HISTORY_FILE).toString(), warnings);
+
+        VisitService visits = new VisitService(room, roster, history);
+        Map<String, String> assignments = loadAssignments(dir.resolve(ASSIGNMENTS_FILE).toString(), warnings);
+        loadVisits(dir.resolve(VISITS_FILE).toString(), registry, room, visits, assignments, warnings);
+
+        return new LoadedState(graph, registry, room, roster, history, visits, warnings);
+    }
+
+    // Reads assignments.csv (visitID,patientID,staffId) into visitID -> staffId, in file order.
+    public static Map<String, String> loadAssignments(String location, List<String> warnings) throws IOException {
+        Map<String, String> assignments = new LinkedHashMap<>();
+        for (String[] c : readRows(location, 3, warnings)) {
+            if (c[0].isEmpty() || c[2].isEmpty()) {
+                warnings.add(location + ": skipped assignment \"" + String.join(",", c) + "\", visitID or staffId is blank");
+            } else if (assignments.containsKey(c[0])) {
+                warnings.add(location + ": skipped " + c[0] + ", visit is assigned twice");
+            } else {
+                assignments.put(c[0], c[2]);
+            }
+        }
+        return assignments;
+    }
+
+    // Reads visits.csv (visitID,patientID,triageLevel,status,assignedStaffID) into visits, oldest first.
+    // An ASSIGNED visit takes its staff member from assignments (assignments.csv); if it has no row there,
+    // the staff ID in visits.csv is used and a warning is added. Returns how many visits were restored.
+    public static int loadVisits(String location, PatientRegistry registry, EmergencyWaitingRoom room,
+                                 VisitService visits, Map<String, String> assignments,
+                                 List<String> warnings) throws IOException {
+        int restored = 0;
+        for (String[] c : readRows(location, 4, warnings)) {
+            String visitID = c[0];
+            if (registry.getPatientByID(c[1]) == null) {
+                warnings.add(location + ": skipped " + visitID + ", no patient with ID " + c[1]);
+                continue;
+            }
+            int level;
+            VisitStatus status;
+            try {
+                level = Integer.parseInt(c[2]);
+                status = VisitStatus.valueOf(c[3].toUpperCase());
+            } catch (IllegalArgumentException error) { // NumberFormatException is one of these too
+                warnings.add(location + ": skipped " + visitID + ", bad triage level or status");
+                continue;
+            }
+
+            Visit visit = new Visit(visitID, c[1], level);
+            visit.setStatus(status);
+            String savedStaff = c.length > 4 && !c[4].isEmpty() ? c[4] : null;
+            if (status == VisitStatus.ASSIGNED) {
+                String staffId = assignments.get(visitID);
+                if (staffId == null) {
+                    warnings.add(location + ": " + visitID + " has no row in " + ASSIGNMENTS_FILE
+                            + ", using the staff ID saved with the visit");
+                    staffId = savedStaff;
+                }
+                visit.assignStaff(staffId);
+            } else {
+                visit.assignStaff(savedStaff); // COMPLETE visits keep who treated them; WAITING has none
+            }
+
+            try {
+                visits.restoreVisit(visit);
+                restored++;
+            } catch (IllegalArgumentException error) {
+                warnings.add(location + ": skipped " + visitID + ", " + error.getMessage());
+                continue;
+            }
+            if (status == VisitStatus.WAITING && !room.isQueued(c[1])) {
+                warnings.add(location + ": " + visitID + " is WAITING but " + c[1] + " is not in the waiting queue");
+            }
+        }
+        return restored;
+    }
+
+    // Reads treatment_history.csv (patientID,treatment,timestamp,performedBy,visitID), which is saved OLDEST first.
+    // Rows are pushed in file order, so the newest record ends up on top again (newest first).
+    // performedBy and visitID are optional; a blank one comes back as null.
+    public static TreatmentHistory loadHistory(String location, List<String> warnings) throws IOException {
+        TreatmentHistory history = new TreatmentHistory();
+        for (String[] c : readRows(location, 3, warnings)) {
+            if (c[0].isEmpty() || c[1].isEmpty()) {
+                warnings.add(location + ": skipped history row \"" + String.join(",", c) + "\", patientID or treatment is blank");
+                continue;
+            }
+            String performedBy = c.length > 3 && !c[3].isEmpty() ? c[3] : null;
+            String visitID = c.length > 4 && !c[4].isEmpty() ? c[4] : null;
+            history.addTreatment(c[0], c[1], c[2], performedBy, visitID);
+        }
+        return history;
     }
 
     // Our CSV files are split on plain commas, so a comma or line break inside a value would break the row.

@@ -117,6 +117,11 @@ public class StaffRoster {
         return member;
     }
 
+    // The staff member with this staffId, or null if they are not in the roster. Used when reloading a save.
+    public StaffMember getStaffById(String staffId) {
+        return findById(staffId);
+    }
+
     // COMPLETED: Return the staff member with this staffId, or null if they are not in the roster.
     private StaffMember findById(String staffId) {
         for (TreeSet<StaffMember> tier : tiers.values()) {  // Checks each tier and every member 
