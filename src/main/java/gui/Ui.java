@@ -3,6 +3,7 @@ package gui;
 import java.util.List;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
+import java.util.prefs.Preferences;
 import java.util.stream.Collectors;
 
 import javafx.beans.property.SimpleIntegerProperty;
@@ -10,6 +11,7 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TableColumn;
@@ -22,11 +24,31 @@ final class Ui {
     /** The gruvbox theme, from src/main/resources/gui/Style.css. */
     static final String STYLESHEET = Ui.class.getResource("Style.css").toExternalForm();
 
+    /** Style class that swaps Style.css to the gruvbox light palette. */
+    static final String LIGHT = "light";
+
+    // remembers light/dark between runs (stored per user by Java, not in the project folder)
+    private static final Preferences PREFS = Preferences.userNodeForPackage(Ui.class);
+    private static final String LIGHT_PREF = "lightMode";
+
+    private static boolean lightMode = PREFS.getBoolean(LIGHT_PREF, false);
+
     private Ui() { }
 
-    /** Applies the app theme to a scene. */
+    /** Applies the app theme to a scene, in the mode picked last time (dark the first time). */
     static void applyTheme(Scene scene) {
         scene.getStylesheets().add(STYLESHEET);
+        setLightMode(scene, lightMode);
+    }
+
+    static boolean isLightMode() { return lightMode; }
+
+    /** Switches the scene between gruvbox light and dark. Dialogs opened afterwards use the same mode. */
+    static void setLightMode(Scene scene, boolean light) {
+        lightMode = light;
+        scene.getRoot().getStyleClass().remove(LIGHT);
+        if (light) scene.getRoot().getStyleClass().add(LIGHT);
+        PREFS.putBoolean(LIGHT_PREF, light);
     }
 
     /** A yellow heading for a section of a screen. */
@@ -93,10 +115,12 @@ final class Ui {
 
     static void error(String msg) { show(Alert.AlertType.ERROR, msg); }
 
-    /** Dialogs open in their own window, so they need the theme added separately. */
+    /** Dialogs open in their own window, so they need the theme (and the current mode) added separately. */
     private static void show(Alert.AlertType type, String msg) {
         Alert alert = new Alert(type, msg);
-        alert.getDialogPane().getStylesheets().add(STYLESHEET);
+        DialogPane pane = alert.getDialogPane();
+        pane.getStylesheets().add(STYLESHEET);
+        if (lightMode) pane.getStyleClass().add(LIGHT);
         alert.showAndWait();
     }
 }

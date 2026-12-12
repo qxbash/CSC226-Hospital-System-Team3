@@ -2,11 +2,15 @@ package gui;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import patient_intake.Patient;
 import staff_assignment.Seniority;
@@ -18,12 +22,18 @@ import visit_workflow.VisitStatus;
 // AppModel only uses ObservableList, which works without starting JavaFX.
 class AppModelTest {
 
+    // every test gets its own save folder (not created yet), so data/save is never read or written
+    @TempDir
+    Path tempDir;
+
     private AppModel model;
     private int changeCount;
 
+    private String saveDir() { return tempDir.resolve("save").toString(); }
+
     @BeforeEach
     void setUp() {
-        model = new AppModel();
+        model = new AppModel(saveDir());
         changeCount = 0;
         model.addListener(() -> changeCount++);
     }
@@ -271,7 +281,7 @@ class AppModelTest {
     }
 
     // ---------------------------------------------------------------
-    // waiting room and visit statuses always agree (
+    // waiting room and visit statuses always agree (#81)
     // ---------------------------------------------------------------
 
     /** Every queued patient has a WAITING visit, and every WAITING visit's patient is queued. */
@@ -425,7 +435,7 @@ class AppModelTest {
 
     @Test
     void reportWithNoProblemsIsOkAndSaysLoaded() {
-        AppModel.LoadReport r = new AppModel.LoadReport(5, 4, 3, 2, 1, List.of());
+        AppModel.LoadReport r = new AppModel.LoadReport(false, 5, 4, 3, 2, 1, List.of());
 
         assertTrue(r.ok());
         assertEquals("Sample data loaded: 5 patients (4 in the waiting room), 3 staff, 2 locations, 1 connections.",
@@ -434,7 +444,7 @@ class AppModelTest {
 
     @Test
     void reportWithNothingLoadedShowsFirstProblem() {
-        AppModel.LoadReport r = new AppModel.LoadReport(0, 0, 0, 0, 0, List.of("File not found", "second"));
+        AppModel.LoadReport r = new AppModel.LoadReport(false, 0, 0, 0, 0, 0, List.of("File not found", "second"));
 
         assertFalse(r.ok());
         assertEquals("Failed to load sample data: File not found", r.message());
@@ -442,15 +452,132 @@ class AppModelTest {
 
     @Test
     void reportWithPartialLoadCountsProblems() {
-        AppModel.LoadReport r = new AppModel.LoadReport(5, 5, 0, 2, 1, List.of("a", "b"));
+        AppModel.LoadReport r = new AppModel.LoadReport(false, 5, 5, 0, 2, 1, List.of("a", "b"));
 
         assertEquals("Sample data loaded with 2 problem(s): 5 patients, 0 staff, 2 locations.", r.message());
     }
 
     @Test
     void reportWithOnlyStaffLoadedIsPartialNotFailed() {
-        AppModel.LoadReport r = new AppModel.LoadReport(0, 0, 3, 0, 0, List.of("patients missing"));
+        AppModel.LoadReport r = new AppModel.LoadReport(false, 0, 0, 3, 0, 0, List.of("patients missing"));
 
         assertTrue(r.message().startsWith("Sample data loaded with 1 problem(s)"), r.message());
+    }
+
+    @Test
+    void savedReportMessagesSaySavedData() {
+        assertEquals("Saved data loaded: 5 patients (4 in the waiting room), 3 staff, 2 locations, 1 connections.",
+                new AppModel.LoadReport(true, 5, 4, 3, 2, 1, List.of()).message());
+        assertEquals("Saved data loaded with 1 problem(s): 5 patients, 3 staff, 2 locations.",
+                new AppModel.LoadReport(true, 5, 4, 3, 2, 1, List.of("bad row")).message());
+    }
+
+    // ---------------------------------------------------------------
+    // #49: load the last save on startup
+    // ---------------------------------------------------------------
+
+    // "visitID patientID STATUS staff" for every visit, oldest first
+    private static List<String> visits(AppModel m) {
+        return m.visitService().getAllVisits().stream()
+                .map(v -> v.getVisitID() + " " + v.getPatientID() + " " + v.getStatus() + " " + v.getAssignedStaffID())
+                .toList();
+    }
+
+    private static List<String> waitingOrder(AppModel m) {
+        return m.waitingRoom().getQueueOrder().stream().map(Patient::getPatientID).toList();
+    }
+
+    private static List<String> historyLines(AppModel m) {
+        return m.history().getRecords().stream()
+                .map(r -> r.getPatientID() + " " + r.getTreatmentName() + " " + r.getPerformedBy() + " " + r.getVisitID())
+                .toList();
+    }
+
+    private static List<String> workloads(AppModel m) {
+        return m.staffData().stream().map(s -> s.getStaffId() + " " + s.getCaseLoad()).toList();
+    }
+
+    @Test
+    void loadAllWithNoSaveLoadsSampleData() {
+        AppModel.LoadReport report = model.loadAll();
+
+        assertFalse(model.hasSave());
+        assertFalse(report.fromSave());
+        assertTrue(report.ok(), "problems: " + report.problems());
+        assertTrue(report.message().startsWith("Sample data loaded:"), report.message());
+    }
+
+    @Test
+    void restartAfterSaveShowsSameWaitingListVisitsAndHistory() throws IOException {
+        // first run: sample data, then treat a couple of patients
+        model.loadAll();
+        Visit first = model.assignNextWaiting();
+        assertNotNull(first);
+        model.recordCareAction(first, "IV fluids");
+        model.recordCareAction(first, "Chest X-ray");
+        model.completeVisit(first);
+        Visit second = model.assignNextWaiting();
+        assertNotNull(second);
+        model.recordCareAction(second, "Bandage");
+        model.saveAll();
+
+        // "restart": a brand-new model pointed at the same save folder
+        AppModel restarted = new AppModel(saveDir());
+        AppModel.LoadReport report = restarted.loadAll();
+
+        assertTrue(report.fromSave());
+        assertTrue(report.ok(), "problems: " + report.problems());
+        assertTrue(report.message().startsWith("Saved data loaded:"), report.message());
+        assertEquals(waitingOrder(model), waitingOrder(restarted));
+        assertEquals(visits(model), visits(restarted));
+        assertEquals(historyLines(model), historyLines(restarted));
+        assertEquals(workloads(model), workloads(restarted));
+        assertEquals(model.patientData().size(), restarted.patientData().size());
+        assertEquals(model.graph().locationCount(), restarted.graph().locationCount());
+        assertEquals(VisitStatus.ASSIGNED, restarted.findOpenVisit(second.getPatientID()).getStatus());
+    }
+
+    @Test
+    void afterLoadingSaveTheAppKeepsWorking() throws IOException {
+        model.loadAll();
+        model.assignNextWaiting();
+        model.saveAll();
+
+        AppModel restarted = new AppModel(saveDir());
+        restarted.loadAll();
+        int waitingBefore = restarted.waitingRoom().size();
+        Visit next = restarted.assignNextWaiting();
+
+        assertNotNull(next, "the loaded visits, waiting room and roster are wired together");
+        assertEquals(waitingBefore - 1, restarted.waitingRoom().size());
+        Visit added = restarted.registerPatient(patient("NEW-1", 3));
+        assertFalse(visits(model).stream().anyMatch(v -> v.startsWith(added.getVisitID() + " ")),
+                "a new visit must not reuse a saved visit ID");
+    }
+
+    @Test
+    void unreadableSaveFallsBackToSampleDataAndSaysWhy() throws IOException {
+        Files.createDirectories(tempDir.resolve("save")); // folder exists but has no files
+
+        AppModel.LoadReport report = model.loadAll();
+
+        assertFalse(report.fromSave());
+        assertEquals(1, report.problems().size());
+        assertTrue(report.problems().get(0).startsWith("Could not load the save in"), report.problems().get(0));
+        assertTrue(report.patients() > 0, "sample data still loaded");
+    }
+
+    @Test
+    void badRowsInSaveAreReportedAsProblems() throws IOException {
+        model.loadAll();
+        model.saveAll();
+        Path visitsFile = tempDir.resolve("save").resolve("visits.csv");
+        Files.writeString(visitsFile, Files.readString(visitsFile) + "V999,NOBODY,3,WAITING,\n");
+
+        AppModel.LoadReport report = new AppModel(saveDir()).loadAll();
+
+        assertTrue(report.fromSave());
+        assertFalse(report.ok());
+        assertTrue(report.problems().stream().anyMatch(p -> p.contains("V999")), "problems: " + report.problems());
     }
 }

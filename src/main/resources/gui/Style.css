@@ -1,11 +1,16 @@
 /* ==========================================================
-   Hospital / ER Simulator - Gruvbox Dark theme
+   Hospital / ER Simulator - Gruvbox theme (dark, with a light mode)
    https://github.com/morhetz/gruvbox (palette)
 
    Loaded once in MainWindow (and on every dialog by Ui), so it
    styles every tab by control type. A few optional classes
    (section-title, stat-card, btn-primary, status-ok, ...) add
    accents where the panels ask for them.
+
+   Light mode: Ui adds the "light" class to the window (and to
+   each dialog), and the .light block below swaps in the gruvbox
+   light palette. Every rule uses the -gb-* names, so nothing
+   else needs a light version.
    ========================================================== */
 
 .root {
@@ -37,7 +42,44 @@
     -gb-blue-dim:   #458588;
     -gb-aqua-dim:   #689d6a;
     -gb-orange-dim: #d65d0e;
+}
 
+/* ---- Gruvbox light palette (light mode) ----
+   Accents are gruvbox's darker "faded" colours so they read on a cream
+   background; the -dim hover colours are a step darker again. */
+.light {
+    -gb-bg0-h: #f9f5d7;
+    -gb-bg0:   #fbf1c7;
+    -gb-bg0-s: #f2e5bc;
+    -gb-bg1:   #ebdbb2;
+    -gb-bg2:   #d5c4a1;
+    -gb-bg3:   #bdae93;
+    -gb-bg4:   #a89984;
+    -gb-gray:  #7c6f64;
+    -gb-fg0:   #282828;
+    -gb-fg:    #3c3836;
+    -gb-fg3:   #665c54;
+    -gb-fg4:   #7c6f64;
+
+    -gb-red:    #9d0006;
+    -gb-green:  #79740e;
+    -gb-yellow: #b57614;
+    -gb-blue:   #076678;
+    -gb-purple: #8f3f71;
+    -gb-aqua:   #427b58;
+    -gb-orange: #af3a03;
+
+    -gb-red-dim:    #7a0005;
+    -gb-green-dim:  #5f5b0b;
+    -gb-yellow-dim: #8f5d10;
+    -gb-blue-dim:   #054f5d;
+    -gb-aqua-dim:   #335f44;
+    -gb-orange-dim: #872d02;
+}
+
+/* Shared by both modes. Listed under .light too so a light dialog
+   (which has its own window) builds these from the light palette. */
+.root, .light {
     /* ---- Feed the palette into Modena so anything not styled
            below (spinners, popups, dialogs, ...) still matches ---- */
     -fx-base: -gb-bg1;
