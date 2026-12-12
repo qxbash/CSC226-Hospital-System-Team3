@@ -30,6 +30,7 @@ public class AppModel {
     public static final String PATIENTS_CSV = "data/patients.csv";
     public static final String STAFF_CSV = "data/staff.csv";
     public static final String LAYOUT_CSV = "data/hospital-layout.csv";
+    public static final String SAVE_DIR = "data/save";
         private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     /** What happened when the sample data was loaded. */
@@ -148,6 +149,11 @@ public class AppModel {
         }
         problems.addAll(warnings);
         fireChanged();
+    }
+
+    /** Saves everything to data/save/ (one file per kind of data). Throws IOException if a file can't be written. */
+    public void saveAll() throws IOException {
+        PersistenceService.saveAll(SAVE_DIR, graph, registry, visitService, waitingRoom, roster, history);
     }
 
     // =====================================================================

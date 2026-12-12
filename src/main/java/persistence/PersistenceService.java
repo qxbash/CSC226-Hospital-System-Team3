@@ -2,22 +2,32 @@ package persistence;
 
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import medical_action_tracking.EmergencyWaitingRoom;
+import medical_action_tracking.TreatmentHistory;
+import medical_action_tracking.TreatmentRecord;
+import navigation.HospitalGraph;
 import patient_intake.Patient;
 import patient_intake.PatientRegistry;
 import staff_assignment.Seniority;
 import staff_assignment.StaffMember;
+import staff_assignment.StaffRoster;
+import visit_workflow.Visit;
+import visit_workflow.VisitService;
+import visit_workflow.VisitStatus;
 
-// Reads the sample patients and staff CSV files so the GUI doesn't have to.
+// Reads the sample patients and staff CSV files so the GUI doesn't have to, and saves all state (saveAll).
 // Bad lines are skipped and described in the warnings list instead of stopping the load.
 public class PersistenceService {
 
@@ -63,17 +73,15 @@ public class PersistenceService {
     // lane is the triage level (1-4) and position is the patient's place in that lane (1 = called first),
     // so the exact order can be rebuilt after a restart. Issue #14.
     public static void saveWaitingQueue(String location, EmergencyWaitingRoom room) throws IOException {
-        Path path = Path.of(location);
-        if (path.getParent() != null) Files.createDirectories(path.getParent());
-        try (PrintWriter out = new PrintWriter(Files.newBufferedWriter(path, StandardCharsets.UTF_8))) {
-            out.println("lane,position,patientID");
-            int[] nextPosition = new int[5]; // index 1-4 = next position in each lane
-            for (Patient p : room.getQueueOrder()) { // already in call order: lane 1 first, oldest first
-                int lane = p.getTriageLevel();
-                nextPosition[lane]++;
-                out.println(lane + "," + nextPosition[lane] + "," + p.getPatientID());
-            }
+        List<String> lines = new ArrayList<>();
+        lines.add("lane,position,patientID");
+        int[] nextPosition = new int[5]; // index 1-4 = next position in each lane
+        for (Patient p : room.getQueueOrder()) { // already in call order: lane 1 first, oldest first
+            int lane = p.getTriageLevel();
+            nextPosition[lane]++;
+            lines.add(lane + "," + nextPosition[lane] + "," + p.getPatientID());
         }
+        writeSafely(Path.of(location), lines);
     }
 
     // Rebuilds a waiting room from waiting_queue.csv. Patients are looked up in the registry by ID.
@@ -104,6 +112,141 @@ public class PersistenceService {
             }
         }
         return room;
+    }
+
+    // =====================================================================
+    // Save all state (issue #46)
+    // =====================================================================
+
+    // File names inside the save folder. #47 (reload) reads these same names.
+    public static final String GRAPH_FILE = "graph.csv";
+    public static final String PATIENTS_FILE = "patients.csv";
+    public static final String VISITS_FILE = "visits.csv";
+    public static final String QUEUE_FILE = "waiting_queue.csv";
+    public static final String STAFF_FILE = "staff.csv";
+    public static final String ASSIGNMENTS_FILE = "assignments.csv";
+    public static final String HISTORY_FILE = "treatment_history.csv";
+
+    // Saves every kind of data to its own file in folder (a relative path like "data/save").
+    // Each file is written safely: to a temp file first, then moved over the old one,
+    // so a crash halfway through never leaves a half-written file behind.
+    public static void saveAll(String folder, HospitalGraph graph, PatientRegistry registry,
+                               VisitService visits, EmergencyWaitingRoom room,
+                               StaffRoster roster, TreatmentHistory history) throws IOException {
+        Path dir = Path.of(folder);
+        saveGraph(dir.resolve(GRAPH_FILE), graph);
+        savePatients(dir.resolve(PATIENTS_FILE), registry);
+        saveVisits(dir.resolve(VISITS_FILE), visits);
+        saveWaitingQueue(dir.resolve(QUEUE_FILE).toString(), room);
+        saveStaff(dir.resolve(STAFF_FILE), roster);
+        saveAssignments(dir.resolve(ASSIGNMENTS_FILE), visits);
+        saveHistory(dir.resolve(HISTORY_FILE), history);
+    }
+
+    // graph.csv (from,to,weight), same format as hospital-layout.csv so GraphLoader.load can read it back.
+    // Each connection is stored twice inside the graph (once per direction) but written once.
+    private static void saveGraph(Path file, HospitalGraph graph) throws IOException {
+        List<String> lines = new ArrayList<>();
+        lines.add("from,to,weight");
+        Set<String> written = new HashSet<>();
+        for (String from : graph.getLocations()) {
+            for (HospitalGraph.Edge edge : graph.getNeighbors(from)) {
+                // skip the reverse copy of a connection that was already written
+                if (written.contains(edge.to() + "\n" + from)) continue;
+                written.add(from + "\n" + edge.to());
+                lines.add(csv(from) + "," + csv(edge.to()) + "," + edge.weight());
+            }
+        }
+        writeSafely(file, lines);
+    }
+
+    // patients.csv, same columns as data/patients.csv so loadPatients can read it back.
+    private static void savePatients(Path file, PatientRegistry registry) throws IOException {
+        List<String> lines = new ArrayList<>();
+        lines.add("patientID,name,age,chiefComplaint,triageLevel,currentStage,assignedRoom,arrivalHour,insuranceID");
+        for (Patient p : registry.getPatientRegistry()) {
+            String name = (p.getFirstName() + " " + p.getLastName()).strip();
+            lines.add(csv(p.getPatientID()) + "," + csv(name) + "," + p.getAge() + ","
+                    + csv(p.getChiefComplaint()) + "," + p.getTriageLevel() + ","
+                    + csv(p.getCurrentStage()) + "," + csv(p.getAssignedRoom()) + ","
+                    + p.getArrivalHour() + "," + csv(p.getInsuranceID()));
+        }
+        writeSafely(file, lines);
+    }
+
+    // visits.csv (visitID,patientID,triageLevel,status,assignedStaffID), oldest visit first.
+    // assignedStaffID is blank while the visit is still WAITING.
+    private static void saveVisits(Path file, VisitService visits) throws IOException {
+        List<String> lines = new ArrayList<>();
+        lines.add("visitID,patientID,triageLevel,status,assignedStaffID");
+        for (Visit v : visits.getAllVisits()) {
+            lines.add(csv(v.getVisitID()) + "," + csv(v.getPatientID()) + "," + v.getTriageLevel() + ","
+                    + v.getStatus() + "," + csv(v.getAssignedStaffID()));
+        }
+        writeSafely(file, lines);
+    }
+
+    // staff.csv (staffId,name,seniority,caseLoad), same columns as data/staff.csv.
+    // caseLoad is each person's current workload.
+    private static void saveStaff(Path file, StaffRoster roster) throws IOException {
+        List<String> lines = new ArrayList<>();
+        lines.add("staffId,name,seniority,caseLoad");
+        for (StaffMember m : roster.getAllStaff()) {
+            lines.add(csv(m.getStaffId()) + "," + csv(m.getName()) + "," + m.getSeniority() + "," + m.getCaseLoad());
+        }
+        writeSafely(file, lines);
+    }
+
+    // assignments.csv (visitID,patientID,staffId): which staff member is on each open (ASSIGNED) visit.
+    private static void saveAssignments(Path file, VisitService visits) throws IOException {
+        List<String> lines = new ArrayList<>();
+        lines.add("visitID,patientID,staffId");
+        for (Visit v : visits.getAllVisits()) {
+            if (v.getStatus() == VisitStatus.ASSIGNED) {
+                lines.add(csv(v.getVisitID()) + "," + csv(v.getPatientID()) + "," + csv(v.getAssignedStaffID()));
+            }
+        }
+        writeSafely(file, lines);
+    }
+
+    // treatment_history.csv (patientID,treatment,timestamp,performedBy,visitID), OLDEST first,
+    // so reload can push the rows in file order and the newest ends up on top of the stack again.
+    private static void saveHistory(Path file, TreatmentHistory history) throws IOException {
+        List<String> lines = new ArrayList<>();
+        lines.add("patientID,treatment,timestamp,performedBy,visitID");
+        List<TreatmentRecord> records = history.getRecords(); // newest first
+        for (int i = records.size() - 1; i >= 0; i--) {
+            TreatmentRecord r = records.get(i);
+            lines.add(csv(r.getPatientID()) + "," + csv(r.getTreatmentName()) + "," + csv(r.getTimestamp()) + ","
+                    + csv(r.getPerformedBy()) + "," + csv(r.getVisitID()));
+        }
+        writeSafely(file, lines);
+    }
+
+    // Our CSV files are split on plain commas, so a comma or line break inside a value would break the row.
+    // Those characters are swapped for a space, and a missing value (null) is written as an empty column.
+    private static String csv(String value) {
+        if (value == null) return "";
+        return value.replace(',', ' ').replace('\r', ' ').replace('\n', ' ').strip();
+    }
+
+    // Writes the lines to a temp file in the same folder, then moves it over the real file.
+    // If anything fails the temp file is deleted and the old file is left as it was.
+    private static void writeSafely(Path file, List<String> lines) throws IOException {
+        Path dir = file.toAbsolutePath().getParent();
+        Files.createDirectories(dir);
+        Path temp = Files.createTempFile(dir, file.getFileName().toString(), ".tmp");
+        try {
+            Files.write(temp, lines, StandardCharsets.UTF_8);
+            try {
+                Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException error) {
+                // some drives can't do an atomic move, a normal replace is the next best thing
+                Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temp); // already gone if the move worked
+        }
     }
 
     // Reads a CSV file into rows of trimmed values.

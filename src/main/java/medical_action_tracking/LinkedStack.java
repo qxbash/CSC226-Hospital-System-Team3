@@ -55,6 +55,15 @@ public class LinkedStack<T> {
         return size;
     }
 
+    // Items from top to bottom (newest first) without changing the stack. Used when saving.
+    public java.util.List<T> toList() {
+        java.util.List<T> items = new java.util.ArrayList<>();
+        for (Node current = top; current != null; current = current.next) {
+            items.add(current.data);
+        }
+        return items;
+    }
+
     @Override
     public String toString() {
         // COMPLETED: Build [top, next, ...] by traversing the stack without changing it.

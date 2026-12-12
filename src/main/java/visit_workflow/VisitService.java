@@ -1,5 +1,7 @@
 package visit_workflow;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -19,6 +21,7 @@ public class VisitService {
     // Lookups only (queue ORDER lives in the waiting room lanes).
     private final Map<String, Visit> openVisits = new HashMap<>();          // patientID -> open visit
     private final Map<String, StaffMember> assignedStaff = new HashMap<>(); // patientID -> staff chosen by roster
+    private final Map<String, Visit> allVisits = new LinkedHashMap<>();     // visitID -> every visit, oldest first (kept for saving)
     private int nextVisitId = 1;
 
 
@@ -52,6 +55,7 @@ public class VisitService {
         }
         Visit visit = new Visit("V" + nextVisitId++, patientID, patient.getTriageLevel());
         openVisits.put(key(patientID), visit);
+        allVisits.put(visit.getVisitID(), visit);
         return visit;
     }
 
@@ -104,6 +108,11 @@ public class VisitService {
     
     public Visit getOpenVisit(String patientID) {
         return openVisits.get(key(patientID));
+    }
+
+    // Every visit made so far (WAITING, ASSIGNED and COMPLETE), oldest first. Used when saving.
+    public List<Visit> getAllVisits() {
+        return new ArrayList<>(allVisits.values());
     }
 
     private Seniority requiredSeniority(int triageLevel) {
