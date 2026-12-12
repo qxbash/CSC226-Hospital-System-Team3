@@ -1,6 +1,8 @@
 package gui;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -31,36 +33,53 @@ public class AppModel {
     public static final String STAFF_CSV = "data/staff.csv";
     public static final String LAYOUT_CSV = "data/hospital-layout.csv";
     public static final String SAVE_DIR = "data/save";
-        private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
-    /** What happened when the sample data was loaded. */
-    public record LoadReport(int patients, int queued, int staff, int locations, int connections, List<String> problems) {
+    /** What happened at startup: fromSave is true when data/save was loaded, false for the sample CSVs. */
+    public record LoadReport(boolean fromSave, int patients, int queued, int staff, int locations, int connections,
+                             List<String> problems) {
 
         public boolean ok() { return problems.isEmpty(); }
 
         /** One clear line for the status bar. */
         public String message() {
+            String source = fromSave ? "saved data" : "sample data";
             if (ok()) {
-                return "Sample data loaded: " + patients + " patients (" + queued + " in the waiting room), " + staff + " staff, "
-                        + locations + " locations, " + connections + " connections.";
+                return capitalize(source) + " loaded: " + patients + " patients (" + queued + " in the waiting room), "
+                        + staff + " staff, " + locations + " locations, " + connections + " connections.";
             }
             if (patients == 0 && staff == 0 && locations == 0) {
-                return "Failed to load sample data: " + problems.get(0);
+                return "Failed to load " + source + ": " + problems.get(0);
             }
-            return "Sample data loaded with " + problems.size() + " problem(s): "
+            return capitalize(source) + " loaded with " + problems.size() + " problem(s): "
                     + patients + " patients, " + staff + " staff, " + locations + " locations.";
+        }
+
+        private static String capitalize(String text) {
+            return Character.toUpperCase(text.charAt(0)) + text.substring(1);
         }
     }
 
+    // where saveAll writes and where startup looks for a save (data/save in the app, a temp folder in tests)
+    private final String saveDir;
+
+    /** Uses data/save for saving and loading. */
+    public AppModel() { this(SAVE_DIR); }
+
+    /** Uses saveDir instead of data/save, so tests never touch the real save. */
+    public AppModel(String saveDir) { this.saveDir = saveDir; }
+
     // ---- model ----
-    private final PatientRegistry registry = new PatientRegistry();
-    private final EmergencyWaitingRoom waitingRoom = new EmergencyWaitingRoom();
-    private final TreatmentHistory history = new TreatmentHistory();
-    private final StaffRoster roster = new StaffRoster();
+    // Not final: loading a save replaces them with the objects PersistenceService.loadAll built.
+    // That only happens at startup, before the screens are built, so no screen holds an old one.
+    private PatientRegistry registry = new PatientRegistry();
+    private EmergencyWaitingRoom waitingRoom = new EmergencyWaitingRoom();
+    private TreatmentHistory history = new TreatmentHistory();
+    private StaffRoster roster = new StaffRoster();
     private final EfficiencyTester tester = new EfficiencyTester();
     private HospitalGraph graph = new HospitalGraph();
     // Shares the same waiting room, roster and history, so visits show up on every screen
-    private final VisitService visitService = new VisitService(waitingRoom, roster, history);
+    private VisitService visitService = new VisitService(waitingRoom, roster, history);
 
     // ---- observable views shared by more than one screen ----
     private final ObservableList<Patient> patientData = FXCollections.observableArrayList();
@@ -90,14 +109,54 @@ public class AppModel {
     // data loading
     // =====================================================================
 
-    /** Loads patients, staff and the hospital map. Call once at startup. */
+    /**
+     * Call once at startup. If the save folder exists, the last save is loaded so a restart
+     * shows where we left off. With no save folder, the sample CSVs are loaded as before.
+     * If the save can't be read (a file is missing), the sample data is loaded instead and the report says why.
+     */
     public LoadReport loadAll() {
-        List<String> problems = new ArrayList<>();
+        if (!hasSave()) return loadSampleData(new ArrayList<>());
+        try {
+            return loadSave();
+        } catch (IOException ex) {
+            List<String> problems = new ArrayList<>();
+            problems.add("Could not load the save in " + saveDir + " (" + ex.getMessage() + "), so the sample data was loaded instead.");
+            return loadSampleData(problems);
+        }
+    }
+
+    /** True if the save folder exists. */
+    public boolean hasSave() {
+        return Files.isDirectory(Path.of(saveDir));
+    }
+
+    /** Loads patients, staff and the hospital map from the sample CSVs in data/. problems may already hold earlier problems. */
+    public LoadReport loadSampleData(List<String> problems) {
         int patients = loadPatientsCsv(problems);
         int queued = queueAllPatients();   // waiting room starts filled, same as the patient list
         int staff = loadStaffCsv(problems);
         loadGraph(problems);
-        return new LoadReport(patients, queued, staff, graph.locationCount(), graph.connectionCount(), problems);
+        return new LoadReport(false, patients, queued, staff, graph.locationCount(), graph.connectionCount(), problems);
+    }
+
+    /**
+     * Replaces everything with the last save (PersistenceService.loadAll). Bad rows are skipped and listed in the
+     * report's problems. Throws IOException (and changes nothing) if a save file is missing or can't be read.
+     */
+    public LoadReport loadSave() throws IOException {
+        PersistenceService.LoadedState state = PersistenceService.loadAll(saveDir);
+        graph = state.graph();
+        registry = state.registry();
+        waitingRoom = state.room();
+        roster = state.roster();
+        history = state.history();
+        visitService = state.visits();   // already shares the room, roster and history above
+
+        patientData.setAll(registry.getPatientRegistry());
+        staffData.setAll(roster.getAllStaff());
+        sortStaff();                     // also redraws
+        return new LoadReport(true, patientData.size(), waitingRoom.size(), staffData.size(),
+                graph.locationCount(), graph.connectionCount(), new ArrayList<>(state.warnings()));
     }
 
     /** Adds every patient from patients.csv that is not already in the registry. */
@@ -153,7 +212,7 @@ public class AppModel {
 
     /** Saves everything to data/save/ (one file per kind of data). Throws IOException if a file can't be written. */
     public void saveAll() throws IOException {
-        PersistenceService.saveAll(SAVE_DIR, graph, registry, visitService, waitingRoom, roster, history);
+        PersistenceService.saveAll(saveDir, graph, registry, visitService, waitingRoom, roster, history);
     }
 
     // =====================================================================
@@ -254,6 +313,7 @@ public class AppModel {
         visitService.recordCareAction(visit, treatment, LocalDateTime.now().format(TIMESTAMP));
         fireChanged();
     }
+
     /** Most senior first, then lightest load, mirroring displayRoster(). */
     public void sortStaff() {
         FXCollections.sort(staffData, Comparator
