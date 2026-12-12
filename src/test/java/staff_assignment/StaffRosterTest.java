@@ -25,6 +25,32 @@ class StaffRosterTest {
     }
 
     @Test
+    void freeAndBusyCountsFollowWorkload() {
+        assertEquals(5, roster.countFree());
+        assertEquals(0, roster.countBusy());
+
+        roster.assign(Seniority.NURSE);
+        roster.assign(Seniority.NURSE);
+        assertEquals(3, roster.countFree());
+        assertEquals(2, roster.countBusy());
+
+        roster.release(nurse1);
+        assertEquals(4, roster.countFree());
+        assertEquals(1, roster.countBusy());
+    }
+
+    @Test
+    void staffWithTwoCasesCountsAsOneBusy() {
+        StaffRoster single = new StaffRoster();
+        single.addStaff(new StaffMember("A", "Only", Seniority.ATTENDING));
+        single.assign(Seniority.TECH);
+        single.assign(Seniority.TECH);
+
+        assertEquals(1, single.countBusy());
+        assertEquals(0, single.countFree());
+    }
+
+    @Test
     void assignNeverReturnsBelowRequiredSeniority() {
         for (int i = 0; i < 10; i++) {
             assertTrue(roster.assign(Seniority.RESIDENT).getSeniority().compareTo(Seniority.RESIDENT) >= 0);

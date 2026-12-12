@@ -108,36 +108,41 @@ class AppModelTest {
     }
 
     // ---------------------------------------------------------------
-    // tryQueue / isQueued
+    // openVisit ("Send selected") / isQueued
     // ---------------------------------------------------------------
 
     @Test
-    void tryQueueAddsPatientToWaitingRoom() {
+    void openVisitQueuesPatientWithWaitingVisit() {
         Patient p = patient("P1", 2);
+        model.addPatient(p);
+        changeCount = 0;
 
-        assertTrue(model.tryQueue(p));
+        Visit visit = model.openVisit(p);
+
+        assertEquals(VisitStatus.WAITING, visit.getStatus());
+        assertSame(visit, model.findOpenVisit("P1"));
         assertTrue(model.isQueued("P1"));
         assertEquals(1, model.waitingRoom().size());
         assertEquals(1, changeCount);
     }
 
     @Test
-    void tryQueueRejectsSamePatientTwice() {
+    void openVisitRejectsSamePatientTwice() {
         Patient p = patient("P1", 2);
-        model.tryQueue(p);
+        model.addPatient(p);
+        model.openVisit(p);
         changeCount = 0;
 
-        assertFalse(model.tryQueue(p));
+        assertThrows(IllegalArgumentException.class, () -> model.openVisit(p));
         assertEquals(1, model.waitingRoom().size());
         assertEquals(0, changeCount, "nothing changed, so no redraw");
     }
 
     @Test
-    void tryQueueRejectsInvalidTriageLevel() {
-        assertFalse(model.tryQueue(patient("P1", 0)));
-        assertFalse(model.tryQueue(patient("P2", 5)));
-        assertFalse(model.isQueued("P1"));
-        assertFalse(model.isQueued("P2"));
+    void openVisitRejectsInvalidTriageLevel() {
+        assertThrows(IllegalArgumentException.class, () -> model.openVisit(patient("P1", 0)));
+        assertThrows(IllegalArgumentException.class, () -> model.openVisit(patient("P2", 5)));
+        assertNull(model.findOpenVisit("P1"));
         assertTrue(model.waitingRoom().isEmpty());
     }
 
@@ -163,7 +168,7 @@ class AppModelTest {
     void queueAllPatientsSkipsOnesAlreadyWaiting() {
         model.addPatient(patient("P1", 1));
         model.addPatient(patient("P2", 3));
-        model.tryQueue(model.registry().getPatientByID("P1"));
+        model.openVisit(model.registry().getPatientByID("P1"));
 
         assertEquals(1, model.queueAllPatients());
         assertEquals(2, model.waitingRoom().size());
@@ -192,50 +197,146 @@ class AppModelTest {
     }
 
     // ---------------------------------------------------------------
-    // callNextPatient
+    // assignNextWaiting ("Call next patient")
+    // ---------------------------------------------------------------
+
+    private void addStaff(String id, Seniority level) {
+        StaffMember m = new StaffMember(id, id, level);
+        model.roster().addStaff(m);
+        model.staffData().add(m);
+    }
+
+    @Test
+    void assignNextWaitingTakesMostUrgentFirst() {
+        addStaff("A1", Seniority.ATTENDING);
+        model.registerPatient(patient("LOW", 4));
+        model.registerPatient(patient("HIGH", 1));
+        model.registerPatient(patient("MID", 2));
+
+        assertEquals("HIGH", model.assignNextWaiting().getPatientID());
+        assertEquals("MID", model.assignNextWaiting().getPatientID());
+        assertEquals("LOW", model.assignNextWaiting().getPatientID());
+    }
+
+    @Test
+    void assignNextWaitingKeepsArrivalOrderWithinSameLevel() {
+        addStaff("A1", Seniority.ATTENDING);
+        model.registerPatient(patient("FIRST", 2));
+        model.registerPatient(patient("SECOND", 2));
+
+        assertEquals("FIRST", model.assignNextWaiting().getPatientID());
+        assertEquals("SECOND", model.assignNextWaiting().getPatientID());
+    }
+
+    @Test
+    void assignNextWaitingMovesVisitOutOfWaitingRoom() {
+        addStaff("N1", Seniority.NURSE);
+        model.registerPatient(patient("P1", 3));
+
+        Visit visit = model.assignNextWaiting();
+
+        assertEquals(VisitStatus.ASSIGNED, visit.getStatus());
+        assertEquals("N1", visit.getAssignedStaffID());
+        assertFalse(model.isQueued("P1"));
+        assertEquals(1, model.roster().countBusy());
+    }
+
+    @Test
+    void assignNextWaitingWithNoQualifiedStaffChangesNothing() {
+        addStaff("T1", Seniority.TECH);
+        model.registerPatient(patient("P1", 1)); // needs an attending
+
+        assertNull(model.assignNextWaiting());
+        assertTrue(model.isQueued("P1"));
+        assertEquals(VisitStatus.WAITING, model.findOpenVisit("P1").getStatus());
+        assertEquals(0, model.roster().countBusy());
+    }
+
+    @Test
+    void assignNextWaitingOnEmptyRoomReturnsNull() {
+        assertNull(model.assignNextWaiting());
+    }
+
+    @Test
+    void completedPatientCanBeSentAgain() {
+        addStaff("N1", Seniority.NURSE);
+        Patient p = patient("P1", 3);
+        model.registerPatient(p);
+        model.completeVisit(model.assignNextWaiting());
+
+        Visit again = model.openVisit(p);
+
+        assertEquals(VisitStatus.WAITING, again.getStatus());
+        assertTrue(model.isQueued("P1"));
+    }
+
+    // ---------------------------------------------------------------
+    // waiting room and visit statuses always agree (
+    // ---------------------------------------------------------------
+
+    /** Every queued patient has a WAITING visit, and every WAITING visit's patient is queued. */
+    private void assertWaitingRoomMatchesVisits() {
+        List<String> queued = new ArrayList<>();
+        for (Patient p : model.waitingRoom().getQueueOrder()) queued.add(p.getPatientID());
+        List<String> waiting = new ArrayList<>();
+        for (Visit v : model.waitingVisits()) waiting.add(v.getPatientID());
+        assertEquals(queued, waiting);
+        for (Visit v : model.visitService().getAllVisits()) {
+            if (v.getStatus() == VisitStatus.COMPLETE) continue; // an old visit; the patient may have been sent again
+            assertEquals(v.getStatus() == VisitStatus.WAITING, model.isQueued(v.getPatientID()),
+                    v.getVisitID() + " is " + v.getStatus());
+        }
+    }
+
+    @Test
+    void waitingRoomAndVisitsAgreeAfterRegisterAssignAndComplete() {
+        addStaff("A1", Seniority.ATTENDING);
+        addStaff("N1", Seniority.NURSE);
+        model.registerPatient(patient("P1", 1));
+        model.registerPatient(patient("P2", 3));
+        model.registerPatient(patient("P3", 3));
+        assertWaitingRoomMatchesVisits();
+
+        Visit first = model.assignNextWaiting();
+        assertWaitingRoomMatchesVisits();
+        model.assignStaff(model.findOpenVisit("P3"));
+        assertWaitingRoomMatchesVisits();
+
+        model.completeVisit(first);
+        assertWaitingRoomMatchesVisits();
+        model.openVisit(model.registry().getPatientByID("P1"));
+        assertWaitingRoomMatchesVisits();
+    }
+
+    // ---------------------------------------------------------------
+    // dashboard counts (#75)
     // ---------------------------------------------------------------
 
     @Test
-    void callNextPatientReturnsMostUrgentFirst() {
-        model.tryQueue(patient("LOW", 4));
-        model.tryQueue(patient("HIGH", 1));
-        model.tryQueue(patient("MID", 2));
+    void dashboardCountsFollowRegisterAssignAndComplete() {
+        addStaff("A1", Seniority.ATTENDING);
+        addStaff("N1", Seniority.NURSE);
+        model.registerPatient(patient("P1", 1));
+        model.registerPatient(patient("P2", 3));
+        model.registerPatient(patient("P3", 3));
 
-        assertEquals("HIGH", model.callNextPatient().getPatientID());
-        assertEquals("MID", model.callNextPatient().getPatientID());
-        assertEquals("LOW", model.callNextPatient().getPatientID());
-    }
+        assertEquals(1, model.waitingRoom().countAtLevel(1));
+        assertEquals(0, model.waitingRoom().countAtLevel(2));
+        assertEquals(2, model.waitingRoom().countAtLevel(3));
+        assertEquals(0, model.waitingRoom().countAtLevel(4));
+        assertEquals(2, model.roster().countFree());
+        assertEquals(0, model.roster().countBusy());
 
-    @Test
-    void callNextPatientKeepsArrivalOrderWithinSameLevel() {
-        model.tryQueue(patient("FIRST", 2));
-        model.tryQueue(patient("SECOND", 2));
+        Visit visit = model.assignNextWaiting(); // P1 -> A1
+        assertEquals(0, model.waitingRoom().countAtLevel(1));
+        assertEquals(1, model.roster().countFree());
+        assertEquals(1, model.roster().countBusy());
 
-        assertEquals("FIRST", model.callNextPatient().getPatientID());
-        assertEquals("SECOND", model.callNextPatient().getPatientID());
-    }
-
-    @Test
-    void callNextPatientClearsQueuedFlag() {
-        model.tryQueue(patient("P1", 2));
-
-        model.callNextPatient();
-
-        assertFalse(model.isQueued("P1"));
-    }
-
-    @Test
-    void calledPatientCanBeQueuedAgain() {
-        Patient p = patient("P1", 2);
-        model.tryQueue(p);
-        model.callNextPatient();
-
-        assertTrue(model.tryQueue(p));
-    }
-
-    @Test
-    void callNextPatientOnEmptyRoomReturnsNull() {
-        assertNull(model.callNextPatient());
+        changeCount = 0;
+        model.completeVisit(visit);
+        assertTrue(changeCount > 0, "completing a visit redraws the dashboard");
+        assertEquals(2, model.roster().countFree());
+        assertEquals(0, model.roster().countBusy());
     }
 
     // ---------------------------------------------------------------

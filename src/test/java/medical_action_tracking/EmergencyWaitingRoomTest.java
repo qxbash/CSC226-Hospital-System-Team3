@@ -37,6 +37,24 @@ class EmergencyWaitingRoomTest {
     }
 
     @Test
+    void countsPatientsPerTriageLevel() {
+        EmergencyWaitingRoom waitingRoom = new EmergencyWaitingRoom();
+        waitingRoom.addPatient(patient("P001", 1));
+        waitingRoom.addPatient(patient("P002", 3));
+        waitingRoom.addPatient(patient("P003", 3));
+
+        assertEquals(1, waitingRoom.countAtLevel(1));
+        assertEquals(0, waitingRoom.countAtLevel(2));
+        assertEquals(2, waitingRoom.countAtLevel(3));
+        assertEquals(0, waitingRoom.countAtLevel(4));
+        assertEquals(0, waitingRoom.countAtLevel(0));
+        assertEquals(0, waitingRoom.countAtLevel(5));
+
+        waitingRoom.removePatient("P002");
+        assertEquals(1, waitingRoom.countAtLevel(3));
+    }
+
+    @Test
     void rejectsNullPatientAndInvalidTriageLevel() {
         EmergencyWaitingRoom waitingRoom = new EmergencyWaitingRoom();
 

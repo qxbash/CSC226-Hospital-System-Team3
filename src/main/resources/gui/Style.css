@@ -141,6 +141,9 @@
 .stat-card.accent-orange { -fx-border-color: -gb-orange; }
 .stat-card.accent-blue   { -fx-border-color: -gb-blue; }
 .stat-card.accent-green  { -fx-border-color: -gb-green; }
+.stat-card.accent-red    { -fx-border-color: -gb-red; }
+.stat-card.accent-yellow { -fx-border-color: -gb-yellow; }
+.stat-card.accent-purple { -fx-border-color: -gb-purple; }
 .stat-value {
     -fx-font-size: 15px;
     -fx-font-weight: bold;

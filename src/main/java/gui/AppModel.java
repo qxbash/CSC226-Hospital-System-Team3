@@ -183,11 +183,15 @@ public class AppModel {
         }
     }
 
-    /** Puts a patient in the waiting room. Returns false if already queued or the triage level is invalid. */
-    public boolean tryQueue(Patient p) {
-        if (!waitingRoom.addPatient(p)) return false;
+    /**
+     * Sends one registered patient to the waiting room by opening a WAITING visit through VisitService.
+     * Throws IllegalArgumentException (and changes nothing) if they already have an open visit,
+     * are already waiting, or have a bad triage level.
+     */
+    public Visit openVisit(Patient p) {
+        Visit visit = visitService.createVisit(p);
         fireChanged();
-        return true;
+        return visit;
     }
 
     /** Queues every registered patient that is not already waiting. Returns how many were added. */
@@ -207,14 +211,19 @@ public class AppModel {
 
     public boolean isQueued(String patientId) { return waitingRoom.isQueued(patientId); }
 
-    /** Removes and returns the next patient to be seen (null if the room is empty). */
-    public Patient callNextPatient() {
-        Patient p = waitingRoom.nextPatient();
-        fireChanged();
-        return p;
+    /**
+     * Assigns staff to the next WAITING visit (most urgent level first, oldest first) through VisitService,
+     * which also takes the patient out of the waiting room.
+     * Returns the visit, or null if nobody is waiting or no staff member qualifies for that visit.
+     */
+    public Visit assignNextWaiting() {
+        List<Visit> waiting = waitingVisits();
+        if (waiting.isEmpty()) return null;
+        Visit next = waiting.get(0);
+        return assignStaff(next) ? next : null;
     }
 
-      /** The patient's open visit, or null if they have none. */
+    /** The patient's open visit, or null if they have none. */
     public Visit findOpenVisit(String patientId) {
         return visitService.getOpenVisit(patientId);
     }

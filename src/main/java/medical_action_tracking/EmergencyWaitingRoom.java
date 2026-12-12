@@ -98,6 +98,21 @@ public class EmergencyWaitingRoom {
         return level1.isEmpty() && level2.isEmpty() && level3.isEmpty() && level4.isEmpty();
     }
 
+    /**
+     * How many patients are waiting in one triage lane (used by the Dashboard).
+     *
+     * @return the lane size, or 0 for a level outside 1-4
+     */
+    public int countAtLevel(int level) {
+        return switch (level) {
+            case 1 -> level1.size();
+            case 2 -> level2.size();
+            case 3 -> level3.size();
+            case 4 -> level4.size();
+            default -> 0;
+        };
+    }
+
     public int size() {
         // COMPLETED: Return the total number of patients across all four lanes.
         return level1.size() + level2.size() + level3.size() + level4.size();
