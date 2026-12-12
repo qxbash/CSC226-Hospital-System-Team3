@@ -29,15 +29,18 @@ public class MainWindow {
 
         // green = loaded fine, red = problems
         Label loadStatus = new Label(report.message());
-        loadStatus.setStyle(report.ok() ? "-fx-text-fill: #1b7f3b;" : "-fx-text-fill: #b00020;");
+        Ui.status(loadStatus, report.ok());
         HBox statusBar = new HBox(loadStatus);
+        statusBar.getStyleClass().add("status-bar");
         statusBar.setPadding(new Insets(6, 12, 6, 12));
 
         BorderPane root = new BorderPane(tabs);
         root.setBottom(statusBar);
 
         stage.setTitle("CSC226 Hospital / ER Simulator");
-        stage.setScene(new Scene(root, 1100, 680));
+        Scene scene = new Scene(root, 1100, 680);
+        Ui.applyTheme(scene);
+        stage.setScene(scene);
         stage.show();
 
         if (!report.ok()) {
