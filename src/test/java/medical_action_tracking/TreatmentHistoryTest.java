@@ -57,4 +57,21 @@ class TreatmentHistoryTest {
         assertEquals("X-ray", assigned.getTreatmentName());
         assertNull(history.undoLastAction().getPerformedBy());
     }
+
+    @Test
+    void getRecordsReturnsListNewestFirstWithoutChangingStack() {
+        TreatmentHistory history = new TreatmentHistory();
+        assertTrue(history.getRecords().isEmpty());
+
+        history.addTreatment("P001", "Assessment", "2026-09-27 09:00");
+        history.addTreatment("P002", "X-ray, chest", "2026-09-27 09:05", "S03", "V2");
+
+        java.util.List<TreatmentRecord> records = history.getRecords();
+
+        assertEquals(2, records.size());
+        assertEquals("X-ray, chest", records.get(0).getTreatmentName()); // comma no longer breaks the list
+        assertEquals("V2", records.get(0).getVisitID());
+        assertEquals("Assessment", records.get(1).getTreatmentName());
+        assertEquals("X-ray, chest", history.undoLastAction().getTreatmentName()); // stack untouched
+    }
 }
