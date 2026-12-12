@@ -40,11 +40,11 @@ public class DashboardPanel extends VBox {
         super(8);
         this.model = model;
 
-        HBox stats = new HBox(12, card(patientsStat, "accent-aqua"), card(waitingStat, "accent-orange"),
-                card(staffStat, "accent-blue"), card(mapStat, "accent-green"));
+        HBox stats = new HBox(12, card(patientsStat, "accent-red"), card(waitingStat, "accent-orange"),
+                card(staffStat, "accent-yellow"), card(mapStat, "accent-green"));
         HBox levels = new HBox(12, card(levelStats[0], "accent-red"), card(levelStats[1], "accent-orange"),
                 card(levelStats[2], "accent-yellow"), card(levelStats[3], "accent-green"));
-        HBox staffLoad = new HBox(12, card(freeStat, "accent-aqua"), card(busyStat, "accent-purple"));
+        HBox staffLoad = new HBox(12, card(freeStat, "accent-red"), card(busyStat, "accent-orange"));
 
         staffTable = new TableView<>(model.staffData());
         staffTable.getColumns().add(Ui.strCol("Staff ID", StaffMember::getStaffId));
