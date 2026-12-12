@@ -131,7 +131,7 @@ public class StaffRoster {
             return null;  // there is no history!
         }
         StaffMember member = findById(record.getPerformedBy());
-        release(member); // will release a null member properly??
+        if (member != null) release(member);
         return member;
     }
 
