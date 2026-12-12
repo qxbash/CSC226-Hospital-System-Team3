@@ -7,7 +7,10 @@ import java.util.stream.Collectors;
 
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TextField;
@@ -16,7 +19,41 @@ import javafx.scene.layout.Pane;
 /** Small shared helpers for building screens and showing dialogs. */
 final class Ui {
 
+    /** The gruvbox theme, from src/main/resources/gui/Style.css. */
+    static final String STYLESHEET = Ui.class.getResource("Style.css").toExternalForm();
+
     private Ui() { }
+
+    /** Applies the app theme to a scene. */
+    static void applyTheme(Scene scene) {
+        scene.getStylesheets().add(STYLESHEET);
+    }
+
+    /** A yellow heading for a section of a screen. */
+    static Label title(String text) {
+        return styled(new Label(text), "section-title");
+    }
+
+    /** A dimmed, italic helper line. */
+    static Label hint(String text) {
+        return styled(new Label(text), "hint");
+    }
+
+    /** A button with an accent colour: "btn-primary", "btn-success", "btn-warning" or "btn-danger". */
+    static Button button(String text, String styleClass) {
+        return styled(new Button(text), styleClass);
+    }
+
+    /** Colours a label green (ok) or red (problem), replacing any earlier status colour. */
+    static void status(Label label, boolean ok) {
+        label.getStyleClass().removeAll("status-ok", "status-error");
+        label.getStyleClass().add(ok ? "status-ok" : "status-error");
+    }
+
+    private static <T extends javafx.scene.Node> T styled(T node, String styleClass) {
+        node.getStyleClass().add(styleClass);
+        return node;
+    }
 
     static TextField field(String prompt) {
         TextField f = new TextField();
@@ -50,9 +87,16 @@ final class Ui {
         return text;
     }
 
-    static void info(String msg) { new Alert(Alert.AlertType.INFORMATION, msg).showAndWait(); }
+    static void info(String msg) { show(Alert.AlertType.INFORMATION, msg); }
 
-    static void warn(String msg) { new Alert(Alert.AlertType.WARNING, msg).showAndWait(); }
+    static void warn(String msg) { show(Alert.AlertType.WARNING, msg); }
 
-    static void error(String msg) { new Alert(Alert.AlertType.ERROR, msg).showAndWait(); }
+    static void error(String msg) { show(Alert.AlertType.ERROR, msg); }
+
+    /** Dialogs open in their own window, so they need the theme added separately. */
+    private static void show(Alert.AlertType type, String msg) {
+        Alert alert = new Alert(type, msg);
+        alert.getDialogPane().getStylesheets().add(STYLESHEET);
+        alert.showAndWait();
+    }
 }

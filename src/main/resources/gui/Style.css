@@ -1,0 +1,421 @@
+/* ==========================================================
+   Hospital / ER Simulator - Gruvbox Dark theme
+   https://github.com/morhetz/gruvbox (palette)
+
+   Loaded once in MainWindow (and on every dialog by Ui), so it
+   styles every tab by control type. A few optional classes
+   (section-title, stat-card, btn-primary, status-ok, ...) add
+   accents where the panels ask for them.
+   ========================================================== */
+
+.root {
+    /* ---- Gruvbox palette ---- */
+    -gb-bg0-h: #1d2021;
+    -gb-bg0:   #282828;
+    -gb-bg0-s: #32302f;
+    -gb-bg1:   #3c3836;
+    -gb-bg2:   #504945;
+    -gb-bg3:   #665c54;
+    -gb-bg4:   #7c6f64;
+    -gb-gray:  #928374;
+    -gb-fg0:   #fbf1c7;
+    -gb-fg:    #ebdbb2;
+    -gb-fg3:   #bdae93;
+    -gb-fg4:   #a89984;
+
+    -gb-red:    #fb4934;
+    -gb-green:  #b8bb26;
+    -gb-yellow: #fabd2f;
+    -gb-blue:   #83a598;
+    -gb-purple: #d3869b;
+    -gb-aqua:   #8ec07c;
+    -gb-orange: #fe8019;
+
+    -gb-red-dim:    #cc241d;
+    -gb-green-dim:  #98971a;
+    -gb-yellow-dim: #d79921;
+    -gb-blue-dim:   #458588;
+    -gb-aqua-dim:   #689d6a;
+    -gb-orange-dim: #d65d0e;
+
+    /* ---- Feed the palette into Modena so anything not styled
+           below (spinners, popups, dialogs, ...) still matches ---- */
+    -fx-base: -gb-bg1;
+    -fx-background: -gb-bg0;
+    -fx-control-inner-background: -gb-bg0-h;
+    -fx-control-inner-background-alt: -gb-bg0-s;
+    -fx-accent: -gb-yellow;
+    -fx-default-button: -gb-yellow-dim;
+    -fx-focus-color: -gb-yellow;
+    -fx-faint-focus-color: transparent;
+    -fx-selection-bar: -gb-bg2;
+    -fx-selection-bar-non-focused: -gb-bg1;
+    -fx-selection-bar-text: -gb-fg0;
+    -fx-text-base-color: -gb-fg;
+    -fx-text-background-color: -gb-fg;
+    -fx-text-inner-color: -gb-fg;
+    -fx-mark-color: -gb-fg;
+    -fx-mark-highlight-color: transparent;
+    -fx-box-border: -gb-bg2;
+    -fx-text-box-border: -gb-bg3;
+    -fx-outer-border: -gb-bg2;
+
+    -fx-font-family: "Segoe UI", "Helvetica Neue", "Inter", "Noto Sans", Arial, sans-serif;
+    -fx-font-size: 13px;
+    -fx-background-color: -gb-bg0;
+}
+
+.label { -fx-text-fill: -gb-fg; }
+.text  { -fx-font-smoothing-type: lcd; }
+
+/* ---------- Tabs ---------- */
+.tab-pane > .tab-header-area {
+    -fx-padding: 6 10 0 10;
+}
+.tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: -gb-bg0-h;
+    -fx-border-color: transparent transparent -gb-bg1 transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6 6 0 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 0 0 3 0;
+    -fx-padding: 6 20 6 20;
+    -fx-cursor: hand;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab:hover {
+    -fx-background-color: -gb-bg0-s;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab:selected {
+    -fx-background-color: -gb-bg0;
+    -fx-border-color: transparent transparent -gb-yellow transparent;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab .tab-label {
+    -fx-text-fill: -gb-fg4;
+    -fx-font-weight: bold;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab:hover .tab-label {
+    -fx-text-fill: -gb-fg;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab:selected .tab-label {
+    -fx-text-fill: -gb-yellow;
+}
+.tab-pane > .tab-header-area > .headers-region > .tab:selected .focus-indicator {
+    -fx-border-color: transparent;
+}
+.tab-pane > .tab-content-area {
+    -fx-background-color: -gb-bg0;
+}
+
+/* ---------- Titles, hints, status bar ---------- */
+.section-title {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -gb-yellow;
+    -fx-padding: 4 0 0 0;
+}
+.hint {
+    -fx-text-fill: -gb-gray;
+    -fx-font-style: italic;
+}
+.status-bar {
+    -fx-background-color: -gb-bg0-h;
+    -fx-border-color: -gb-bg1 transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+}
+
+/* ---------- Dashboard stat cards ---------- */
+.stat-card {
+    -fx-background-color: -gb-bg1;
+    -fx-background-radius: 8;
+    -fx-border-color: -gb-aqua;
+    -fx-border-width: 0 0 0 4;
+    -fx-border-radius: 8;
+    -fx-padding: 12 20;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 8, 0, 0, 2);
+}
+.stat-card.accent-aqua   { -fx-border-color: -gb-aqua; }
+.stat-card.accent-orange { -fx-border-color: -gb-orange; }
+.stat-card.accent-blue   { -fx-border-color: -gb-blue; }
+.stat-card.accent-green  { -fx-border-color: -gb-green; }
+.stat-value {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -gb-fg0;
+}
+
+/* ---------- Buttons ---------- */
+.button {
+    -fx-background-color: -gb-bg1;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6;
+    -fx-border-color: -gb-bg3;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-text-fill: -gb-fg;
+    -fx-font-weight: bold;
+    -fx-padding: 6 12;
+    -fx-cursor: hand;
+}
+.button:hover   { -fx-background-color: -gb-bg2; -fx-border-color: -gb-yellow; }
+.button:pressed { -fx-background-color: -gb-bg3; }
+.button:focused { -fx-border-color: -gb-yellow; }
+.button:disabled {
+    -fx-background-color: -gb-bg0-s;
+    -fx-border-color: -gb-bg1;
+    -fx-text-fill: -gb-bg4;
+    -fx-opacity: 1;
+}
+
+/* Filled accent buttons: dark text on a bright gruvbox colour. */
+.button.btn-primary, .button.btn-success, .button.btn-warning, .button.btn-danger, .button:default {
+    -fx-text-fill: -gb-bg0;
+    -fx-border-color: transparent;
+}
+.button.btn-primary, .button:default  { -fx-background-color: -gb-yellow; }
+.button.btn-primary:hover, .button:default:hover { -fx-background-color: -gb-yellow-dim; }
+.button.btn-success        { -fx-background-color: -gb-green; }
+.button.btn-success:hover  { -fx-background-color: -gb-green-dim; }
+.button.btn-warning        { -fx-background-color: -gb-orange; }
+.button.btn-warning:hover  { -fx-background-color: -gb-orange-dim; }
+.button.btn-danger         { -fx-background-color: -gb-red; }
+.button.btn-danger:hover   { -fx-background-color: -gb-red-dim; }
+.button.btn-primary:focused, .button.btn-success:focused,
+.button.btn-warning:focused, .button.btn-danger:focused, .button:default:focused {
+    -fx-border-color: -gb-fg0;
+}
+
+/* ---------- Text inputs ---------- */
+.text-field, .password-field, .text-area {
+    -fx-background-color: -gb-bg0-h;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6;
+    -fx-border-color: -gb-bg2;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-text-fill: -gb-fg;
+    -fx-prompt-text-fill: -gb-gray;
+    -fx-highlight-fill: -gb-bg3;
+    -fx-highlight-text-fill: -gb-fg0;
+    -fx-padding: 6 9;
+}
+.text-field:hover, .password-field:hover, .text-area:hover { -fx-border-color: -gb-bg4; }
+.text-field:focused, .password-field:focused, .text-area:focused { -fx-border-color: -gb-yellow; }
+.text-area { -fx-padding: 0; }
+.text-area .content, .text-area .viewport { -fx-background-color: -gb-bg0-h; -fx-background-radius: 6; }
+
+/* ---------- ComboBox / Spinner ---------- */
+.combo-box-base, .choice-box, .spinner {
+    -fx-background-color: -gb-bg1;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6;
+    -fx-border-color: -gb-bg3;
+    -fx-border-radius: 6;
+}
+.combo-box-base:hover, .choice-box:hover, .spinner:hover { -fx-border-color: -gb-yellow; }
+.combo-box-base:focused, .choice-box:focused, .spinner:focused { -fx-border-color: -gb-yellow; }
+.combo-box-base > .list-cell { -fx-text-fill: -gb-fg; -fx-background-color: transparent; -fx-padding: 6 9; }
+.combo-box-base .arrow-button, .choice-box .open-button { -fx-background-color: transparent; }
+.combo-box-base .arrow, .choice-box .arrow { -fx-background-color: -gb-yellow; }
+.combo-box .list-cell:empty { -fx-text-fill: -gb-gray; }
+
+.spinner .text-field {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+.spinner .increment-arrow-button, .spinner .decrement-arrow-button {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0 6 6 0;
+}
+.spinner .increment-arrow-button:hover, .spinner .decrement-arrow-button:hover {
+    -fx-background-color: -gb-bg2;
+}
+.spinner .increment-arrow, .spinner .decrement-arrow { -fx-background-color: -gb-yellow; }
+
+.combo-box-popup > .list-view {
+    -fx-background-color: -gb-bg1;
+    -fx-border-color: -gb-bg3;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 10, 0, 0, 3);
+}
+.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell {
+    -fx-background-color: -gb-bg1;
+    -fx-text-fill: -gb-fg;
+    -fx-padding: 6 10;
+}
+.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:hover {
+    -fx-background-color: -gb-bg2;
+}
+.combo-box-popup > .list-view > .virtual-flow > .clipped-container > .sheet > .list-cell:selected {
+    -fx-background-color: -gb-yellow;
+    -fx-text-fill: -gb-bg0;
+}
+
+/* ---------- Tables ---------- */
+.table-view {
+    -fx-background-color: -gb-bg0-h;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-color: -gb-bg1;
+    -fx-border-radius: 8;
+    -fx-padding: 0;
+}
+.table-view:focused { -fx-border-color: -gb-bg3; }
+.table-view .column-header-background {
+    -fx-background-color: -gb-bg1;
+    -fx-background-radius: 8 8 0 0;
+}
+.table-view .column-header, .table-view .filler {
+    -fx-background-color: -gb-bg1;
+    -fx-border-color: transparent -gb-bg2 transparent transparent;
+    -fx-border-width: 0 1 0 0;
+    -fx-size: 34px;
+}
+.table-view .filler { -fx-border-color: transparent; }
+.table-view .column-header .label {
+    -fx-text-fill: -gb-yellow;
+    -fx-font-weight: bold;
+    -fx-alignment: center-left;
+    -fx-padding: 0 0 0 8;
+}
+.table-view .column-header .arrow { -fx-background-color: -gb-yellow; }
+.table-view .placeholder .label { -fx-text-fill: -gb-gray; }
+.table-view .column-resize-line { -fx-background-color: -gb-yellow; }
+
+.table-row-cell {
+    -fx-background-color: -gb-bg0;
+    -fx-background-insets: 0;
+    -fx-cell-size: 32px;
+    -fx-border-color: transparent transparent -gb-bg0-s transparent;
+}
+.table-row-cell:odd { -fx-background-color: -gb-bg0-s; }
+.table-row-cell:filled:hover { -fx-background-color: -gb-bg1; }
+.table-row-cell:filled:selected {
+    /* yellow stripe on the left, drawn as a second background so the text doesn't shift */
+    -fx-background-color: -gb-yellow, -gb-bg2;
+    -fx-background-insets: 0, 0 0 0 3;
+}
+.table-row-cell:filled:selected .table-cell { -fx-text-fill: -gb-fg0; }
+.table-row-cell:empty { -fx-background-color: -gb-bg0-h; -fx-border-color: transparent; }
+.table-cell {
+    -fx-text-fill: -gb-fg;
+    -fx-alignment: center-left;
+    -fx-padding: 0 8;
+    -fx-border-color: transparent;
+}
+
+/* ---------- Lists ---------- */
+.list-view {
+    -fx-background-color: -gb-bg0-h;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-color: -gb-bg1;
+    -fx-border-radius: 8;
+    -fx-padding: 2;
+}
+.list-view:focused { -fx-border-color: -gb-bg3; }
+.list-view .list-cell {
+    -fx-padding: 7 10;
+    -fx-background-color: -gb-bg0;
+    -fx-text-fill: -gb-fg;
+}
+.list-view .list-cell:odd { -fx-background-color: -gb-bg0-s; }
+.list-view .list-cell:filled:hover { -fx-background-color: -gb-bg1; }
+.list-view .list-cell:filled:selected {
+    -fx-background-color: -gb-aqua, -gb-bg2;
+    -fx-background-insets: 0, 0 0 0 3;
+    -fx-text-fill: -gb-fg0;
+}
+.list-view .list-cell:empty { -fx-background-color: -gb-bg0-h; }
+
+/* ---------- Scroll bars (thin) ---------- */
+.scroll-bar, .scroll-bar:horizontal, .scroll-bar:vertical { -fx-background-color: transparent; }
+.scroll-bar .track { -fx-background-color: transparent; -fx-border-color: transparent; }
+.scroll-bar .thumb {
+    -fx-background-color: -gb-bg2;
+    -fx-background-radius: 6;
+    -fx-background-insets: 2;
+}
+.scroll-bar .thumb:hover   { -fx-background-color: -gb-bg4; }
+.scroll-bar .thumb:pressed { -fx-background-color: -gb-gray; }
+.scroll-bar .increment-button, .scroll-bar .decrement-button {
+    -fx-padding: 0; -fx-background-color: transparent;
+}
+.scroll-bar .increment-arrow, .scroll-bar .decrement-arrow { -fx-padding: 0; -fx-shape: " "; }
+.scroll-pane, .scroll-pane > .viewport { -fx-background-color: transparent; }
+.corner { -fx-background-color: transparent; }
+
+/* ---------- Dialogs (Ui.info / warn / error) ---------- */
+.dialog-pane {
+    -fx-background-color: -gb-bg0;
+}
+.dialog-pane > .header-panel {
+    -fx-background-color: -gb-bg1;
+    -fx-border-color: transparent transparent -gb-bg2 transparent;
+}
+.dialog-pane > .header-panel .label {
+    -fx-text-fill: -gb-fg0;
+    -fx-font-weight: bold;
+}
+.dialog-pane > .content.label { -fx-text-fill: -gb-fg; -fx-padding: 14; }
+.dialog-pane:header .header-panel .graphic-container { -fx-padding: 0 8 0 0; }
+.dialog-pane > .button-bar > .container { -fx-background-color: -gb-bg0; }
+.alert.warning.dialog-pane > .header-panel { -fx-border-color: transparent transparent -gb-orange transparent; -fx-border-width: 0 0 2 0; }
+.alert.error.dialog-pane   > .header-panel { -fx-border-color: transparent transparent -gb-red transparent;    -fx-border-width: 0 0 2 0; }
+.alert.information.dialog-pane > .header-panel { -fx-border-color: transparent transparent -gb-blue transparent; -fx-border-width: 0 0 2 0; }
+
+/* ---------- Misc controls ---------- */
+.check-box .box {
+    -fx-background-color: -gb-bg0-h;
+    -fx-border-color: -gb-bg3;
+    -fx-border-radius: 3;
+}
+.check-box:selected .box  { -fx-background-color: -gb-yellow; -fx-border-color: -gb-yellow; }
+.check-box:selected .mark { -fx-background-color: -gb-bg0; }
+.tooltip {
+    -fx-background-color: -gb-bg1;
+    -fx-text-fill: -gb-fg;
+    -fx-background-radius: 6;
+    -fx-border-color: -gb-bg3;
+    -fx-border-radius: 6;
+    -fx-font-size: 12px;
+}
+.separator .line { -fx-border-color: -gb-bg1; }
+.progress-bar .bar   { -fx-background-color: -gb-aqua; -fx-background-radius: 6; }
+.progress-bar .track { -fx-background-color: -gb-bg1;  -fx-background-radius: 6; }
+.context-menu { -fx-background-color: -gb-bg1; -fx-border-color: -gb-bg3; }
+.context-menu .menu-item:focused { -fx-background-color: -gb-bg2; }
+.context-menu .menu-item .label { -fx-text-fill: -gb-fg; }
+
+/* ---------- Status text ---------- */
+.status-ok    { -fx-text-fill: -gb-green; -fx-font-weight: bold; }
+.status-error { -fx-text-fill: -gb-red;   -fx-font-weight: bold; }
+
+/* ---------- Seniority badges (optional cell factory) ---------- */
+.rank-ATTENDING { -fx-background-color: -gb-purple; -fx-text-fill: -gb-bg0; -fx-font-weight: bold; -fx-alignment: center; }
+.rank-RESIDENT  { -fx-background-color: -gb-blue;   -fx-text-fill: -gb-bg0; -fx-font-weight: bold; -fx-alignment: center; }
+.rank-NURSE     { -fx-background-color: -gb-aqua;   -fx-text-fill: -gb-bg0; -fx-font-weight: bold; -fx-alignment: center; }
+.rank-TECH      { -fx-background-color: -gb-bg2;    -fx-text-fill: -gb-fg;  -fx-font-weight: bold; -fx-alignment: center; }
+
+/* ---------- Triage badges (optional cell factory) ---------- */
+.triage-1 { -fx-background-color: -gb-red;    -fx-text-fill: -gb-bg0; -fx-font-weight: bold; -fx-alignment: center; }
+.triage-2 { -fx-background-color: -gb-orange; -fx-text-fill: -gb-bg0; -fx-font-weight: bold; -fx-alignment: center; }
+.triage-3 { -fx-background-color: -gb-yellow; -fx-text-fill: -gb-bg0; -fx-font-weight: bold; -fx-alignment: center; }
+.triage-4 { -fx-background-color: -gb-green;  -fx-text-fill: -gb-bg0; -fx-font-weight: bold; -fx-alignment: center; }
+.triage-5 { -fx-background-color: -gb-blue;   -fx-text-fill: -gb-bg0; -fx-font-weight: bold; -fx-alignment: center; }
+
+/* ---------- Charts ---------- */
+.chart-title { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: -gb-yellow; }
+.chart-pie-label { -fx-fill: -gb-fg; -fx-font-size: 12px; }
+.chart-pie { -fx-border-color: -gb-bg0; -fx-border-width: 2; }
+.default-color0.chart-pie { -fx-pie-color: #fb4934; }
+.default-color1.chart-pie { -fx-pie-color: #fe8019; }
+.default-color2.chart-pie { -fx-pie-color: #fabd2f; }
+.default-color3.chart-pie { -fx-pie-color: #b8bb26; }
+.default-color4.chart-pie { -fx-pie-color: #83a598; }
+.chart-legend { -fx-background-color: transparent; }
+.chart-legend-item { -fx-text-fill: -gb-fg; }

@@ -35,7 +35,8 @@ public class DashboardPanel extends VBox {
         super(8);
         this.model = model;
 
-        HBox stats = new HBox(12, card(patientsStat), card(waitingStat), card(staffStat), card(mapStat));
+        HBox stats = new HBox(12, card(patientsStat, "accent-aqua"), card(waitingStat, "accent-orange"),
+                card(staffStat, "accent-blue"), card(mapStat, "accent-green"));
 
         staffTable = new TableView<>(model.staffData());
         staffTable.getColumns().add(Ui.strCol("Staff ID", StaffMember::getStaffId));
@@ -48,7 +49,7 @@ public class DashboardPanel extends VBox {
         TextField sid = Ui.field("Staff ID"), sname = Ui.field("Name");
         ComboBox<Seniority> slevel = new ComboBox<>(FXCollections.observableArrayList(Seniority.values()));
         slevel.getSelectionModel().select(Seniority.NURSE);
-        Button addStaff = new Button("Add staff");
+        Button addStaff = Ui.button("Add staff", "btn-primary");
         addStaff.setOnAction(e -> {
             if (sid.getText().isBlank() || sname.getText().isBlank() || slevel.getValue() == null) {
                 Ui.error("Enter a staff ID, name and seniority.");
@@ -66,10 +67,10 @@ public class DashboardPanel extends VBox {
         });
 
         getChildren().addAll(
-                new Label("Overview"), stats,
-                new Label("Staff roster"), staffTable,
+                Ui.title("Overview"), stats,
+                Ui.title("Staff roster"), staffTable,
                 new FlowPane(6, 6, sid, sname, slevel, addStaff),
-                new Label("Staff are assigned and released from the Visit tab."));
+                Ui.hint("Staff are assigned and released from the Visit tab."));
         VBox.setVgrow(staffTable, Priority.ALWAYS);
         setPadding(new Insets(12));
 
@@ -77,11 +78,11 @@ public class DashboardPanel extends VBox {
         refresh();
     }
 
-    private static VBox card(Label value) {
-        value.setStyle("-fx-font-size: 15px; -fx-font-weight: bold;");
+    /** One stat tile; accent is a colour class from Style.css (accent-aqua, accent-orange, ...). */
+    private static VBox card(Label value, String accent) {
+        value.getStyleClass().add("stat-value");
         VBox box = new VBox(value);
-        box.setPadding(new Insets(10, 16, 10, 16));
-        box.setStyle("-fx-border-color: lightgray; -fx-border-radius: 4; -fx-background-radius: 4;");
+        box.getStyleClass().addAll("stat-card", accent);
         return box;
     }
 

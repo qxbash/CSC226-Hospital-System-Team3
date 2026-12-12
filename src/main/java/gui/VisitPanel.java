@@ -33,7 +33,7 @@ public class VisitPanel extends VBox {
 
         // ---- find a visit ----
         TextField pid = Ui.field("Patient ID");
-        Button search = new Button("Find visit");
+        Button search = Ui.button("Find visit", "btn-primary");
         search.setOnAction(e -> {
             String id = pid.getText().trim();
             if (id.isEmpty()) { Ui.error("Enter a patient ID."); return; }
@@ -74,7 +74,7 @@ public class VisitPanel extends VBox {
             }
         });
 
-        Button complete = new Button("Complete visit");
+        Button complete = Ui.button("Complete visit", "btn-success");
         complete.setOnAction(e -> {
             if (!hasVisit()) return;
             if (model.completeVisit(current)) {
@@ -86,7 +86,7 @@ public class VisitPanel extends VBox {
             showCurrent();
         });
 
-        Button undo = new Button("Undo last action");
+        Button undo = Ui.button("Undo last action", "btn-warning");
         undo.setOnAction(e -> {
             if (model.history().undoLastAction() == null) Ui.info("Nothing to undo.");
             refresh();
@@ -109,8 +109,8 @@ public class VisitPanel extends VBox {
         getChildren().addAll(
                 new HBox(6, pid, search), visitInfo,
                 new HBox(6, assign, treatment, record, complete),
-                new Label("Waiting visits (next up first)"), waitingList,
-                new Label("Treatment history (newest first)"), new HBox(6, undo), historyList);
+                Ui.title("Waiting visits (next up first)"), waitingList,
+                Ui.title("Treatment history (newest first)"), new HBox(6, undo), historyList);
         VBox.setVgrow(waitingList, Priority.ALWAYS);
         VBox.setVgrow(historyList, Priority.ALWAYS);
         setPadding(new Insets(12));

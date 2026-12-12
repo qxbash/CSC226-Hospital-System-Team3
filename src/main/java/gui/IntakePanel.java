@@ -51,7 +51,7 @@ public class IntakePanel extends HBox {
         patientTable.getColumns().add(Ui.strCol("Room", p -> p.getAssignedRoom()));
         patientTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
-        VBox left = new VBox(8, new Label("Patient registry"), buildSearchBar(), patientTable, buildIntakeForm());
+        VBox left = new VBox(8, Ui.title("Patient registry"), buildSearchBar(), patientTable, buildIntakeForm());
         VBox.setVgrow(patientTable, Priority.ALWAYS);
 
         VBox right = buildWaitingRoom();
@@ -78,7 +78,7 @@ public class IntakePanel extends HBox {
         age.setPrefWidth(60);
         Spinner<Integer> triage = new Spinner<>(1, 4, 3);
         triage.setPrefWidth(70);
-        Button add = new Button("Add patient");
+        Button add = Ui.button("Add patient", "btn-primary");
         add.setOnAction(e -> {
             try {
                 if (id.getText().isBlank() || first.getText().isBlank())
@@ -155,7 +155,7 @@ public class IntakePanel extends HBox {
             waitingLog.add(0, "+ queued " + count + " patient(s)");
             Ui.info(count + " patient(s) added to the waiting room.");
         });
-        Button next = new Button("Call next patient");
+        Button next = Ui.button("Call next patient", "btn-success");
         next.setOnAction(e -> {
             Patient p = model.callNextPatient();
             if (p == null) {
@@ -168,8 +168,8 @@ public class IntakePanel extends HBox {
         ListView<String> queueView = new ListView<>(queueData);
         ListView<String> logView = new ListView<>(waitingLog);
         logView.setPrefHeight(150);
-        VBox right = new VBox(8, new Label("ER waiting room (next up first)"), waitingCount,
-                new HBox(6, toRoom, allToRoom, next), queueView, new Label("Activity"), logView);
+        VBox right = new VBox(8, Ui.title("ER waiting room (next up first)"), waitingCount,
+                new HBox(6, toRoom, allToRoom, next), queueView, Ui.title("Activity"), logView);
         VBox.setVgrow(queueView, Priority.ALWAYS);
         right.setPrefWidth(360);
         return right;

@@ -41,7 +41,7 @@ public class NavigationPanel extends VBox {
         mapTable.getColumns().add(Ui.strCol("Connects to (distance)", MapRow::neighbors));
         mapTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
 
-        mapSummary.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
+        mapSummary.getStyleClass().add("stat-value");
         Button reload = new Button("Reload hospital layout");
         reload.setOnAction(e -> {
             List<String> problems = new ArrayList<>();
@@ -56,14 +56,13 @@ public class NavigationPanel extends VBox {
 
         fromBox.setPromptText("From");
         toBox.setPromptText("To");
-        Button findRoute = new Button("Find Route");
+        Button findRoute = Ui.button("Find Route", "btn-primary");
         findRoute.setOnAction(e -> findRoute());
         routeResult.setWrapText(true);
 
-        Label routeTitle = new Label("Find shortest route");
-        routeTitle.setStyle("-fx-font-weight: bold;");
+        Label routeTitle = Ui.title("Find shortest route");
 
-        getChildren().addAll(new Label("Hospital map (loaded from " + AppModel.LAYOUT_CSV + ")"),
+        getChildren().addAll(Ui.title("Hospital map (loaded from " + AppModel.LAYOUT_CSV + ")"),
                 mapSummary, mapTable, reload,
                 routeTitle, new HBox(8, fromBox, toBox, findRoute), routeResult);
         VBox.setVgrow(mapTable, Priority.ALWAYS);
@@ -111,6 +110,6 @@ public class NavigationPanel extends VBox {
 
     private void showRoute(String text, boolean ok) {
         routeResult.setText(text);
-        routeResult.setStyle("-fx-font-weight: bold; -fx-text-fill: " + (ok ? "green" : "firebrick") + ";");
+        Ui.status(routeResult, ok);
     }
 }
