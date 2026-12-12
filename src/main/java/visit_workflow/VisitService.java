@@ -115,6 +115,48 @@ public class VisitService {
         return new ArrayList<>(allVisits.values());
     }
 
+    // Puts back a visit read from a save without touching the waiting room or workloads,
+    // since those are reloaded from their own files. The visit's status and assigned staff must already be set.
+    // Throws IllegalArgumentException (and changes nothing) if the visit can't fit with what is already loaded.
+    public void restoreVisit(Visit visit) {
+        if (visit == null) {
+            throw new IllegalArgumentException("Visit cannot be null");
+        }
+        if (allVisits.containsKey(visit.getVisitID())) {
+            throw new IllegalArgumentException("Duplicate visit ID: " + visit.getVisitID());
+        }
+        String patientKey = key(visit.getPatientID());
+        boolean open = visit.getStatus() != VisitStatus.COMPLETE;
+        if (open && openVisits.containsKey(patientKey)) {
+            throw new IllegalArgumentException("Patient already has an open visit: " + visit.getPatientID());
+        }
+        StaffMember staff = null;
+        if (visit.getStatus() == VisitStatus.ASSIGNED) {
+            staff = roster.getStaffById(visit.getAssignedStaffID());
+            if (staff == null) {
+                throw new IllegalArgumentException("No staff member " + visit.getAssignedStaffID()
+                        + " for assigned visit " + visit.getVisitID());
+            }
+        }
+
+        allVisits.put(visit.getVisitID(), visit);
+        if (open) {
+            openVisits.put(patientKey, visit);
+        }
+        if (staff != null) {
+            assignedStaff.put(patientKey, staff);
+        }
+        // new visits made after a reload must not reuse a saved ID (V1, V2, ...)
+        String id = visit.getVisitID();
+        if (id.length() > 1 && (id.charAt(0) == 'V' || id.charAt(0) == 'v')) {
+            try {
+                nextVisitId = Math.max(nextVisitId, Integer.parseInt(id.substring(1)) + 1);
+            } catch (NumberFormatException ignored) {
+                // not one of our numbered IDs, nothing to skip past
+            }
+        }
+    }
+
     private Seniority requiredSeniority(int triageLevel) {
         return switch (triageLevel) {
             case 1 -> Seniority.ATTENDING;
