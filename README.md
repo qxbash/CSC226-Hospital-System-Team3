@@ -16,7 +16,11 @@ Run these from the project folder (the one with `pom.xml`):
 | Build and run tests | `.\mvnw.cmd clean test` | `./mvnw clean test` |
 | Launch the app | `.\mvnw.cmd javafx:run` | `./mvnw javafx:run` |
 
-Full setup steps and troubleshooting: [SETUP.md](SETUP.md)
+For a comprehensive setup guide, refer to [SETUP.md](SETUP.md). This also contains common troubleshooting steps.
+
+**Saving:** click **Save** in the status bar (closing the window also asks). This writes
+`data/save/`, and the next launch loads it automatically. To start over with the sample
+data, delete the `data/save` folder.
 
 ## Feature status
 
@@ -31,10 +35,17 @@ Full setup steps and troubleshooting: [SETUP.md](SETUP.md)
 | Visit workflow (waiting → assigned → complete) | Working |
 | Saving and reloading data | Working|
 
+## Team
 
-**Saving:** click **Save** in the status bar (closing the window also asks). This writes
-`data/save/`, and the next launch loads it automatically. To start over with the sample
-data, delete the `data/save` folder.
+| Area | Owner | Reviewer |
+|------|-------|----------|
+| Patient and visit models, registry  | Jalen | Nolan|
+| Queues, stack, and workflow state | Jalen| Quin |
+| Staff roster and assignment service  | Nolan | Jalen |
+| Graph loader, adjacency list, routing contract | Nolan | Quin |
+| Testing, build, and documentation | Nolan | Quin |
+| Persistence and reconstruction| Quin | Nolan |
+| GUI shell and screen navigation | Quin | Jalen |
 
 ## Project layout
 
@@ -57,16 +68,3 @@ CSC226-Hospital-System-Team3/
     ├── main/resources/      GUI stylesheet
     └── test/java/           JUnit 5 tests (mirrors the main packages)
 ```
-
-## Team
-
-| Area | Owner | Reviewer |
-|------|-------|----------|
-| Patient and visit models, registry  | Jalen | Nolan|
-| Queues, stack, and workflow state | Jalen| Quin |
-| Staff roster and assignment service  | Nolan | Jalen |
-| Graph loader, adjacency list, routing contract | Nolan | Quin |
-| Testing, build, and documentation | Nolan | Quin |
-| Persistence and reconstruction| Quin | Nolan |
-| GUI shell and screen navigation | Quin | Jalen |
-
