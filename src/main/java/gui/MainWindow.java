@@ -9,6 +9,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -68,6 +69,11 @@ public class MainWindow {
             Ui.setLightMode(scene, !Ui.isLightMode());
             themeToggle.setText(Ui.isLightMode() ? "Dark mode" : "Light mode");
         });
+        // closing the window asks to save first; Cancel (or a failed save) keeps the app open
+        stage.setOnCloseRequest(e -> {
+            if (!confirmClose(loadStatus)) e.consume();
+        });
+
         stage.setScene(scene);
         stage.show();
 
@@ -76,17 +82,26 @@ public class MainWindow {
         }
     }
 
-    /** Saves everything to data/save and says so in the status bar, or shows an error dialog if it fails. */
-    private void save(Label status) {
+    /** Shows the save prompt. Returns true if the window may close. */
+    private boolean confirmClose(Label status) {
+        ButtonType choice = Ui.askSaveBeforeClosing();
+        if (choice == Ui.SAVE) return save(status); // stay open if the save failed, so nothing is lost
+        return choice == Ui.DONT_SAVE;
+    }
+
+    /** Saves everything to data/save and says so in the status bar, or shows an error dialog if it fails. Returns true if it saved. */
+    private boolean save(Label status) {
         try {
             model.saveAll();
             status.setText("Saved to " + AppModel.SAVE_DIR + " at " + LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
                     + ". It will load next time the app starts.");
             Ui.status(status, true);
+            return true;
         } catch (IOException ex) {
             status.setText("Save failed: " + ex.getMessage());
             Ui.status(status, false);
             Ui.error("Could not save to " + AppModel.SAVE_DIR + ":\n" + ex.getMessage());
+            return false;
         }
     }
 

@@ -411,6 +411,7 @@
 .dialog-pane > .button-bar > .container { -fx-background-color: -gb-bg0; }
 .alert.warning.dialog-pane > .header-panel { -fx-border-color: transparent transparent -gb-orange transparent; -fx-border-width: 0 0 2 0; }
 .alert.error.dialog-pane   > .header-panel { -fx-border-color: transparent transparent -gb-red transparent;    -fx-border-width: 0 0 2 0; }
+.alert.confirmation.dialog-pane > .header-panel { -fx-border-color: transparent transparent -gb-yellow transparent; -fx-border-width: 0 0 2 0; }
 .alert.information.dialog-pane > .header-panel { -fx-border-color: transparent transparent -gb-blue transparent; -fx-border-width: 0 0 2 0; }
 
 /* ---------- Misc controls ---------- */

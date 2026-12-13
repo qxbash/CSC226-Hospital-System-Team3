@@ -12,6 +12,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import navigation.HospitalGraph;
@@ -58,7 +59,11 @@ public class NavigationPanel extends VBox {
         toBox.setPromptText("To");
         Button findRoute = Ui.button("Find Route", "btn-primary");
         findRoute.setOnAction(e -> findRoute());
+        // Wrap long routes onto more lines. Without the min height, the map table (which grows) squeezes the
+        // label down to one line and JavaFX cuts it off with "..." whenever the window isn't full screen.
         routeResult.setWrapText(true);
+        routeResult.setMinHeight(Region.USE_PREF_SIZE);
+        routeResult.setMaxWidth(Double.MAX_VALUE);
 
         Label routeTitle = Ui.title("Find shortest route");
 

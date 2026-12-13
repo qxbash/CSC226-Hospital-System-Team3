@@ -210,6 +210,23 @@ public class AppModel {
         fireChanged();
     }
 
+    /**
+     * Reads the triage level typed on the Patient form. Throws IllegalArgumentException with a message
+     * for the error dialog if it is blank, not a whole number, or not 1 to 4.
+     */
+    public static int parseTriage(String text) {
+        String trimmed = text == null ? "" : text.trim();
+        if (trimmed.isEmpty()) throw new IllegalArgumentException("Triage is required (1 to 4).");
+        int level;
+        try {
+            level = Integer.parseInt(trimmed);
+        } catch (NumberFormatException ex) {
+            throw new IllegalArgumentException("Triage must be a whole number from 1 to 4.");
+        }
+        if (level < 1 || level > 4) throw new IllegalArgumentException("Triage must be 1 to 4.");
+        return level;
+    }
+
     /** Saves everything to data/save/ (one file per kind of data). Throws IOException if a file can't be written. */
     public void saveAll() throws IOException {
         PersistenceService.saveAll(saveDir, graph, registry, visitService, waitingRoom, roster, history);

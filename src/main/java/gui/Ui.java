@@ -1,6 +1,7 @@
 package gui;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.ToIntFunction;
 import java.util.prefs.Preferences;
@@ -11,6 +12,8 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
@@ -115,12 +118,33 @@ final class Ui {
 
     static void error(String msg) { show(Alert.AlertType.ERROR, msg); }
 
-    /** Dialogs open in their own window, so they need the theme (and the current mode) added separately. */
+    static final ButtonType SAVE = new ButtonType("Save", ButtonBar.ButtonData.YES);
+    static final ButtonType DONT_SAVE = new ButtonType("Don't save", ButtonBar.ButtonData.NO);
+
+    /**
+     * Asks "Save changes before closing?" and returns SAVE, DONT_SAVE or ButtonType.CANCEL
+     * (closing the dialog with the X or Esc counts as Cancel).
+     */
+    static ButtonType askSaveBeforeClosing() {
+        Alert alert = themed(new Alert(Alert.AlertType.CONFIRMATION,
+                "Save changes to " + AppModel.SAVE_DIR + " before closing?\n"
+                        + "If you don't save, anything since the last save is lost.",
+                SAVE, DONT_SAVE, ButtonType.CANCEL));
+        alert.setTitle("Close");
+        alert.setHeaderText("Save changes before closing?");
+        Optional<ButtonType> choice = alert.showAndWait();
+        return choice.orElse(ButtonType.CANCEL);
+    }
+
     private static void show(Alert.AlertType type, String msg) {
-        Alert alert = new Alert(type, msg);
+        themed(new Alert(type, msg)).showAndWait();
+    }
+
+    /** Dialogs open in their own window, so they need the theme (and the current mode) added separately. */
+    private static Alert themed(Alert alert) {
         DialogPane pane = alert.getDialogPane();
         pane.getStylesheets().add(STYLESHEET);
         if (lightMode) pane.getStyleClass().add(LIGHT);
-        alert.showAndWait();
+        return alert;
     }
 }
