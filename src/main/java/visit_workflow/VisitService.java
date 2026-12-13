@@ -25,8 +25,8 @@ public class VisitService {
     private int nextVisitId = 1;
 
 
-    public VisitService(EmergencyWaitingRoom waitingroom, StaffRoster roster){
-        this(waitingroom, roster, new TreatmentHistory());
+    public VisitService(EmergencyWaitingRoom waitingRoom, StaffRoster roster){
+        this(waitingRoom, roster, new TreatmentHistory());
     }
 
     public VisitService(EmergencyWaitingRoom waitingRoom, StaffRoster roster, TreatmentHistory history) {
@@ -47,7 +47,7 @@ public class VisitService {
         if (openVisits.containsKey(key(patientID))) {
             throw new IllegalArgumentException("Patient already has an open visit: " + patientID);
         }
-        if( waitingRoom.isQueued(patientID)) {
+        if (waitingRoom.isQueued(patientID)) {
             throw new IllegalArgumentException("Patient is already in the waiting room: " + patientID);
         }
         if (!waitingRoom.addPatient(patient)) {

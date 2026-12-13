@@ -105,6 +105,14 @@ public class VisitPanel extends VBox {
         });
 
         ListView<TreatmentRecord> historyList = new ListView<>(historyData);
+        historyList.setCellFactory(list -> new ListCell<>() {
+            @Override protected void updateItem(TreatmentRecord r, boolean empty) {
+                super.updateItem(r, empty);
+                setText(empty || r == null ? null : r
+                        + (r.getVisitID() == null ? "" : " | visit " + r.getVisitID())
+                        + (r.getPerformedBy() == null ? "" : " | staff " + r.getPerformedBy()));
+            }
+        });
 
         getChildren().addAll(
                 new HBox(6, pid, search), visitInfo,

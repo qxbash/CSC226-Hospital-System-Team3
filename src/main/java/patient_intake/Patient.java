@@ -13,7 +13,7 @@ public class Patient extends Person {
                    String chiefComplaint, int triageLevel, String currentStage, 
                    String assignedRoom, int arrivalHour, String insuranceID) {
         super(firstName, lastName, age);
-        // COMPLETED: Initialized the rest of the patient fields.
+        if (age < 0 || age > 120) throw new IllegalArgumentException("Age must be between 0 and 120: " + age);
         this.patientID = patientID;
         this.chiefComplaint = chiefComplaint;
         this.triageLevel = triageLevel;

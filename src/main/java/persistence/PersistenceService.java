@@ -52,6 +52,8 @@ public class PersistenceService {
                         c[5], c[6], Integer.parseInt(c[7]), c[8]));
             } catch (NumberFormatException error) {
                 warnings.add(location + ": skipped " + c[0] + ", a number column is not a whole number");
+            } catch (IllegalArgumentException error) {
+                warnings.add(location + ": skipped " + c[0] + ", " + error.getMessage());
             }
         }
         return patients;
