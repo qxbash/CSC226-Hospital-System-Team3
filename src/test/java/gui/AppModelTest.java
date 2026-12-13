@@ -580,4 +580,30 @@ class AppModelTest {
         assertFalse(report.ok());
         assertTrue(report.problems().stream().anyMatch(p -> p.contains("V999")), "problems: " + report.problems());
     }
+
+    // ---------------------------------------------------------------
+    // triage text field on the Patient form
+    // ---------------------------------------------------------------
+
+    @Test
+    void parseTriageAcceptsOneToFour() {
+        assertEquals(1, AppModel.parseTriage("1"));
+        assertEquals(4, AppModel.parseTriage(" 4 "));
+    }
+
+    @Test
+    void parseTriageRejectsOutOfRange() {
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> AppModel.parseTriage("5"));
+        assertEquals("Triage must be 1 to 4.", ex.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> AppModel.parseTriage("0"));
+        assertThrows(IllegalArgumentException.class, () -> AppModel.parseTriage("-2"));
+    }
+
+    @Test
+    void parseTriageRejectsBlankAndNonNumbers() {
+        assertThrows(IllegalArgumentException.class, () -> AppModel.parseTriage(""));
+        assertThrows(IllegalArgumentException.class, () -> AppModel.parseTriage(null));
+        assertThrows(IllegalArgumentException.class, () -> AppModel.parseTriage("two"));
+        assertThrows(IllegalArgumentException.class, () -> AppModel.parseTriage("2.5"));
+    }
 }

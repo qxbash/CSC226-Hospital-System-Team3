@@ -13,7 +13,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
-import javafx.scene.control.Spinner;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.FlowPane;
@@ -76,11 +75,11 @@ public class IntakePanel extends HBox {
     private FlowPane buildIntakeForm() {
         TextField id = Ui.field("Patient ID"), first = Ui.field("First"), last = Ui.field("Last");
         TextField age = Ui.field("Age"), complaint = Ui.field("Complaint"), insurance = Ui.field("Insurance ID");
-        TextField[] fields = {id, first, last, age, complaint, insurance};
+        TextField triage = Ui.field("Triage (1-4)");
+        TextField[] fields = {id, first, last, age, complaint, insurance, triage};
         for (TextField f : fields) f.setPrefWidth(110);
         age.setPrefWidth(60);
-        Spinner<Integer> triage = new Spinner<>(1, 4, 3);
-        triage.setPrefWidth(70);
+        triage.setPrefWidth(90);
         Button add = Ui.button("Add patient", "btn-primary");
         add.setOnAction(e -> {
             try {
@@ -89,8 +88,9 @@ public class IntakePanel extends HBox {
                 int ageValue = Integer.parseInt(age.getText().trim());
                 if (ageValue < 0 || ageValue > 120)
                     throw new IllegalArgumentException("Age must be between 0 and 120.");
+                int triageValue = AppModel.parseTriage(triage.getText()); // error dialog if not 1 to 4
                 Patient p = new Patient(id.getText().trim(), first.getText().trim(), last.getText().trim(),
-                        ageValue, complaint.getText().trim(), triage.getValue(),
+                        ageValue, complaint.getText().trim(), triageValue,
                         "Waiting", "Unassigned", LocalDateTime.now().getHour(), insurance.getText().trim());
                 // registers the patient and opens a WAITING visit (rejects duplicate IDs)
                 Visit visit = model.registerPatient(p);
@@ -103,8 +103,7 @@ public class IntakePanel extends HBox {
                 Ui.error(ex.getMessage());
             }
         });
-        return new FlowPane(6, 6, id, first, last, age, complaint, insurance,
-                new Label("Triage"), triage, add);
+        return new FlowPane(6, 6, id, first, last, age, complaint, insurance, triage, add);
     }
 
     // ---- search + Load CSV ----
