@@ -18,7 +18,6 @@
 - [ ] Builds and all tests pass from the command line
 - [ ] New behavior has tests (or the reason why not yet is written above)
 - [ ] No generated files, secrets, real patient data or absolute paths
-- [ ] Docs updated if setup, data formats or method names changed
 - [ ] Screenshots added if the GUI changed
 - [ ] Reviewed by a teammate and all comments resolved
 
