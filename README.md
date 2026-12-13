@@ -25,27 +25,37 @@ Full setup steps and troubleshooting: [SETUP.md](SETUP.md)
 | Patient intake and search | Working |
 | Triage waiting room (four lanes, called in order) | Working |
 | Staff assignment | Working |
-| Treatment history | Working (not fully implemented)|
+| Treatment history | Working |
 | Hospital map loaded from `data/hospital-layout.csv` | Working |
-| Shortest route between locations (Dijkstra) | Working (needs gui implementation) |
-| Visit workflow (waiting → assigned → complete) | Working (needs gui implementation)|
-| Saving and reloading data | started (partial)|
+| Shortest route between locations (Dijkstra) | Working |
+| Visit workflow (waiting → assigned → complete) | Working |
+| Saving and reloading data | Working|
+
+
+**Saving:** click **Save** in the status bar (closing the window also asks). This writes
+`data/save/`, and the next launch loads it automatically. To start over with the sample
+data, delete the `data/save` folder.
 
 ## Project layout
 
 ```text
 CSC226-Hospital-System-Team3/
-├── pom.xml              build file (dependencies, Java version, plugins)
-├── mvnw, mvnw.cmd       Maven Wrapper
-├── README.md, SETUP.md  Markdown files
-├── data/                fictional sample data, loaded by relative path
+├── pom.xml                  build file (dependencies, Java version, plugins)
+├── mvnw, mvnw.cmd           Maven Wrapper
+├── README.md, SETUP.md      overview, setup and troubleshooting
+├── CONTRIBUTING.md          branch, commit, review and design rules
+├── IssuesTemplate.md        template for new issues
+├── PullRequestTemplate.md   template for pull requests
+├── data/                    fictional sample data, loaded by relative path
 │   ├── hospital-layout.csv
 │   ├── patients.csv
-│   └── staff.csv
-├── docs/                milestone documents and screenshots
+│   ├── staff.csv
+│   └── save/                created by Save, loaded on startup (not in git)
+├── docs/                    milestone documents and design decisions
 └── src/
-    ├── main/java/       production code
-    └── test/java/       JUnit 5 tests (mirrors the main packages)
+    ├── main/java/           production code
+    ├── main/resources/      GUI stylesheet
+    └── test/java/           JUnit 5 tests (mirrors the main packages)
 ```
 
 ## Team

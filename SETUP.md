@@ -37,12 +37,16 @@ All commands below are run from this folder (the one containing `pom.xml`).
 | Task | Windows (PowerShell) | macOS / Linux |
 |------|----------------------|---------------|
 | Clean build | `.\mvnw.cmd clean compile` | `./mvnw clean compile` |
-| Run all tests | `.\mvnw.cmd test` | `./mvnw test` |
+| Run all tests | `.\mvnw.cmd clean test` | `./mvnw clean test` |
 | Launch the app | `.\mvnw.cmd javafx:run` | `./mvnw javafx:run` |
 
-When the app opens it loads the sample data from `data/` and shows how many patients, staff,
-locations and connections were loaded (or an error if a file is missing). Use the tabs along the top
-to switch between the Dashboard, Patient, Visit and Navigation screens.
+When the app opens it loads the last save from `data/save/` if one exists, otherwise the sample data
+from `data/`. The status bar shows which one was loaded and how many patients, staff, locations and
+connections it has (or an error if a file is missing). Use the tabs along the top to switch between
+the Dashboard, Patient, Visit and Navigation screens.
+
+Click **Save** in the status bar to save (closing the window also asks). To start over with the
+sample data, delete the `data/save` folder.
 
 The GUI needs a computer with a screen. It will not open in a terminal-only environment
 such as GitHub Codespaces (building and testing still work there).
@@ -51,17 +55,22 @@ such as GitHub Codespaces (building and testing still work there).
 
 ```text
 CSC226-Hospital-System-Team3/
-├── pom.xml              build file (dependencies, Java version, plugins)
-├── mvnw, mvnw.cmd       Maven Wrapper
-├── README.md, SETUP.md  Markdown files
-├── data/                fictional sample data, loaded by relative path
+├── pom.xml                  build file (dependencies, Java version, plugins)
+├── mvnw, mvnw.cmd           Maven Wrapper
+├── README.md, SETUP.md      overview, setup and troubleshooting
+├── CONTRIBUTING.md          branch, commit, review and design rules
+├── IssuesTemplate.md        template for new issues
+├── PullRequestTemplate.md   template for pull requests
+├── data/                    fictional sample data, loaded by relative path
 │   ├── hospital-layout.csv
 │   ├── patients.csv
-│   └── staff.csv
-├── docs/                milestone documents and screenshots
+│   ├── staff.csv
+│   └── save/                created by Save, loaded on startup (not in git)
+├── docs/                    milestone documents and design decisions
 └── src/
-    ├── main/java/       production code
-    └── test/java/       JUnit 5 tests (mirrors the main packages)
+    ├── main/java/           production code
+    ├── main/resources/      GUI stylesheet
+    └── test/java/           JUnit 5 tests (mirrors the main packages)
 ```
 
 
@@ -84,6 +93,8 @@ CSC226-Hospital-System-Team3/
 | `mvn` is not recognized | Use the wrapper (`.\mvnw.cmd` or `./mvnw`) instead of `mvn` |
 | `package ... does not exist` | Check the file's `package` line matches its folder under `src/main/java` |
 | "File not found" / "Hospital layout file not found" | Run the app from the project folder (the one with `pom.xml`); data paths are relative, like `data/patients.csv` |
+| App opens with old data instead of the sample data | A save exists. Delete the `data/save` folder and relaunch |
+| Warning "Could not load the save in data/save" | A save file is missing or unreadable, so the sample data was loaded instead. Delete `data/save` to clear the warning |
 | IntelliJ shows no colors / folders are grey | Right-click `pom.xml` → Add as Maven Project, then set the Project SDK to 25 |
 | Window does not open in Codespaces / a remote terminal | The GUI needs a screen; run it on your own computer |
 | IntelliJ shows red `org.apache.commons` or `junit` imports ("Cannot resolve symbol") | Open the Maven tab and click Reload. If still red: File > Invalidate Caches > Invalidate and Restart. The command-line build is not affected |

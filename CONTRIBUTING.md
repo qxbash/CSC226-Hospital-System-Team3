@@ -1,12 +1,12 @@
 # Contributing
 
-How our team works on this repository. Everyone follows these rules, including the team lead.
+How our team works on this repository; everyone follows these rules.
 
 ## The short version
 
 1. Pick or create an **issue**.
 2. Make a **branch** from the latest `main`.
-3. Make small **commits** with clear messages.
+3. Make **commits** with clear messages.
 4. Open a **pull request**, fill in the template, and ask a teammate to review.
 5. The reviewer **approves** (Review changes → Approve) with a comment.
 6. Update from `main`, rerun the tests, **merge**, and delete the branch.
@@ -19,7 +19,7 @@ Every piece of work starts as a GitHub Issue. An issue describes **one** outcome
 - **Owner** (set as the assignee) and **reviewer**
 - **Dependencies**: other issues that must be done first
 
-Risks are also tracked as issues (label `risk`) with an owner, a mitigation task and a review date.
+Risks are also tracked as issues (label `risk`) with an owner and a mitigation task.
 Blockers and dependencies stay visible in the Issues tab.
 
 ## Branches
@@ -45,13 +45,9 @@ Blockers and dependencies stay visible in the Issues tab.
 
 ## Pull requests
 
-- Keep pull requests small and focused. Don't mix unrelated GUI, storage, graph and documentation changes.
-- Fill in the pull request template:
-  - **What changed**
-  - **How to run it**
-  - **What you tested**
-  - **Open concerns**
-- Add **screenshots** for any change to the GUI.
+- Try to keep pull requests small and focused.
+- Describe what changed, how to run it, what you tested, and any open concerns (the template has headings for this).
+- Add **screenshots** for visible changes to the GUI.
 - Before asking for review, check:
   - [ ] Branch is based on current `main`
   - [ ] `.\mvnw.cmd clean test` (or `./mvnw clean test`) passes
@@ -61,7 +57,7 @@ Blockers and dependencies stay visible in the Issues tab.
 
 ## Reviews
 
-- Every pull request needs **one approval from a teammate** before it can be merged (`main` is protected).
+- Every pull request should get **one approval from a teammate** before it is merged.
 - Use **Review changes → Approve** (or Request changes) and leave a comment. A plain comment is not an approval.
 - The reviewer checks:
   - **Behavior**: does it do what the issue says?
@@ -91,7 +87,7 @@ tell the people who use it before you open the pull request.
 
 ## Integration
 
-At least **twice a week**, everyone pulls `main` and runs the full app together:
+Regularly, and before each milestone, everyone pulls `main` and runs the full app:
 
 ```
 git checkout main
