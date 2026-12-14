@@ -7,7 +7,7 @@ import patient_intake.PatientRegistry;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-public class AdvancedPatientRegistryChecks {
+public class AdvancedPatientRegistryTests {
 
     private PatientRegistry registry;
 

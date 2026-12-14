@@ -5,7 +5,7 @@ import patient_intake.Patient;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-public class AdvancedPatientChecks {
+public class AdvancedPatientTests {
 
     @Test
     void rejectsAnAgeAbove120() {
