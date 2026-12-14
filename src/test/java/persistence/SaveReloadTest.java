@@ -146,6 +146,12 @@ class SaveReloadTest {
         assertEquals("Ann", loaded.registry().getPatientByID("P1").getFirstName());
         assertEquals(graph.locationCount(), loaded.graph().locationCount());
         assertEquals(graph.connectionCount(), loaded.graph().connectionCount());
+        // same locations, and every connection keeps its weight
+        assertEquals(graph.getLocations(), loaded.graph().getLocations());
+        for (String location : graph.getLocations()) {
+            assertEquals(java.util.Set.copyOf(graph.getNeighbors(location)),
+                    java.util.Set.copyOf(loaded.graph().getNeighbors(location)));
+        }
 
         // the reloaded system keeps working: completing V1 frees R1, a new visit gets a fresh ID
         assertTrue(loaded.visits().completeVisit(loaded.visits().getOpenVisit("P1")));
